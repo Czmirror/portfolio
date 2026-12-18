@@ -137,6 +137,7 @@ const Portfolio = () => {
         <div ref={portfolioRef}>
             <section id="consultation" className="section slide-in store-section">
                 <div className="container consultation-layout">
+                    <p className="section-label" aria-hidden="true">Services</p>
                     <h2 className="title consultation-title">Webのご相談</h2>
                     <p>Webまわりの小さな困りごとから、制作・改善までご相談いただけます。</p>
                     <div className="consultation-columns">
@@ -179,6 +180,7 @@ const Portfolio = () => {
                 <div className="container pricing-layout">
                     <div className="pricing-columns">
                         <header className="pricing-intro">
+                            <p className="section-label" aria-hidden="true">Pricing</p>
                             <h2 className="title">料金の目安</h2>
                             <p className="pricing-free">初回相談は無料</p>
                             <p>30分程度</p>
@@ -221,6 +223,7 @@ const Portfolio = () => {
             <section id="portfolio" className="section slide-in store-section">
                 <div className="container">
                     <header className="work-section-heading">
+                        <p className="section-label" aria-hidden="true">Works</p>
                         <h2 className="title store-title">制作実績</h2>
                         <p>個人制作として公開しているWebツールやブラウザで遊べるゲームです。</p>
                     </header>
