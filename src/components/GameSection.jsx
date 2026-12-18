@@ -94,17 +94,17 @@ const GameSection = ({
                 <div className="column is-half">
                     <div className="game-overview">
                         <h4 className="title is-4 card-subtitle mt0">作品概要</h4>
-                        <p className="about-content is-size-7" dangerouslySetInnerHTML={{ __html: about }}></p>
+                        <p className="about-content" dangerouslySetInnerHTML={{ __html: about }}></p>
                         {platform && (
                             <>
                                 <h4 className="title is-4 card-subtitle extra-margin">対応プラットフォーム</h4>
-                                <p className="about-content is-size-7 game-platform" dangerouslySetInnerHTML={{ __html: platform }}></p>
+                                <p className="about-content game-platform" dangerouslySetInnerHTML={{ __html: platform }}></p>
                             </>
                         )}
                         {demoLinks && demoLinks.length > 0 && (
                             <>
                                 <h4 className="title is-4 card-subtitle extra-margin">デモ・関連リンク</h4>
-                                <ul className="is-size-7">
+                                <ul>
                                     {demoLinks.map((link, index) => (
                                         <li key={link.url}>
                                             <a href={link.url} className={index === 0 ? "store-link game-play-link" : "store-link"} target="_blank" rel="noopener noreferrer">{index === 0 ? `無料で遊ぶ：${link.text}` : link.text}</a>
@@ -119,13 +119,13 @@ const GameSection = ({
                         {story && (
                             <>
                                 <h4 className="title is-4 card-subtitle extra-margin">ストーリー</h4>
-                                <p className="about-content is-size-7" dangerouslySetInnerHTML={{ __html: story }}></p>
+                                <p className="about-content" dangerouslySetInnerHTML={{ __html: story }}></p>
                             </>
                         )}
                         {characters && (
                             <>
                                 <h4 className="title is-4 card-subtitle extra-margin">キャラクター</h4>
-                                <p className="about-content is-size-7" dangerouslySetInnerHTML={{ __html: characters }}></p>
+                                <p className="about-content" dangerouslySetInnerHTML={{ __html: characters }}></p>
                             </>
                         )}
                     </div>

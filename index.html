@@ -96,7 +96,7 @@
         </button>
     </div>
     <div id="navbarMenu" class="navbar-menu">
-        <div class="navbar-start">
+        <div class="navbar-end">
             <a class="navbar-item" href="#home">ホーム</a>
             <a class="navbar-item" href="#about">自己紹介</a>
             <a class="navbar-item" href="#consultation">相談できること</a>
@@ -107,7 +107,7 @@
 </nav>
 
 <!-- Page Title with Background Image -->
-<section id="home" class="hero is-fullheight-with-navbar hero-background slide-in">
+<section id="home" class="hero hero-background">
     <div class="hero-background__media" aria-hidden="true">
         <div class="hero-background__layer hero-background__layer--rayser"></div>
         <div class="hero-background__layer hero-background__layer--typegunner"></div>
@@ -117,7 +117,8 @@
     <div class="hero-body">
         <div class="container has-text-centered">
             <div class="hero-intro">
-                <h1 class="title hero-text">Cz_mirror / 森 一茂</h1>
+                <p class="section-label" lang="en">Web Engineer / Game Developer</p>
+                <h1 class="title hero-text">Cz_mirror <span>/ 森 一茂</span></h1>
                 <p class="hero-lead">
                     PHP / Laravelを中心に、会員基盤・認証の設計とサービスの長期運用・改善を経験してきたWebエンジニアです。個人ではWebツールやゲームを制作・公開しています。
                 </p>
@@ -125,7 +126,10 @@
                     WebサイトやLINEを使った仕組みづくり、業務や連絡作業の整理もご相談ください。既存サービスの活用も含めて、現実的な進め方を提案します。
                 </p>
                 <div class="hero-actions">
-                    <a class="button hero-primary-action" href="#portfolio">制作実績を見る</a>
+                    <a class="button hero-primary-action" href="#portfolio">
+                        制作実績を見る
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>
+                    </a>
                     <a class="hero-secondary-action" href="#consultation">Webの相談</a>
                     <a class="hero-secondary-action" href="#contact">お問い合わせ</a>
                 </div>
@@ -162,7 +166,7 @@
 
         <div class="profile-main">
             <header>
-                <p class="profile-eyebrow" aria-hidden="true">ABOUT</p>
+                <p class="section-label" aria-hidden="true">ABOUT</p>
                 <h2 class="title">自己紹介</h2>
                 <p class="profile-summary">Webサービスの設計・実装から運用・改善まで携わってきました。個人ではWebツールやゲームを制作し、試作から公開まで取り組んでいます。</p>
             </header>
@@ -234,6 +238,7 @@
 <section id="contact" class="hero is-fullheight-with-navbar slide-in">
     <div class="hero-body">
         <div class="container has-text-centered">
+            <p class="section-label" aria-hidden="true">Contact</p>
             <h2 class="title has-text-centered">お問い合わせ</h2>
             <div class="contact-guide">
                 <p>

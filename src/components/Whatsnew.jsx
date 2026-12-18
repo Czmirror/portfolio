@@ -24,6 +24,7 @@ const NewsList = ({ entries }) => (
 const Whatsnew = () => (
     <section className="section whats-new-section" aria-labelledby="whats-new-title">
         <div className="container">
+            <p className="section-label" aria-hidden="true">News</p>
             <h2 id="whats-new-title" className="title is-3">更新履歴</h2>
             <NewsList entries={latestNews} />
             {olderNews.length > 0 && (
