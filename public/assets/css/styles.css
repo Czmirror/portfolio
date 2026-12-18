@@ -541,7 +541,8 @@ body {
 }
 
 /* 見出しへ移動した後に100px戻るずれを防ぎ、作品欄は位置を動かさず表示します。 */
-.js.motion-ok #portfolio.slide-in {
+.js.motion-ok #portfolio.slide-in,
+.js.motion-ok .portfolio.slide-in:target {
     transform: none;
     transition: opacity 0.6s ease-out;
 }

@@ -1,30 +1,27 @@
+// トップページの更新履歴と制作実績を、それぞれの表示領域に描画します。
 import React from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import Whatsnew from './components/Whatsnew';
-import Portfolio from "./components/Portfolio";
+import Portfolio from './components/Portfolio';
 
-// What's new section
-const whatsNewContainer = document.getElementById('whats_new');
-if (whatsNewContainer) {
-    const whatsNewRoot = createRoot(whatsNewContainer);
-    whatsNewRoot.render(
-        React.createElement(
-            React.StrictMode,
-            null,
-            React.createElement(Whatsnew, null)
-        )
-    );
+function renderSection(id, Component) {
+    const container = document.getElementById(id);
+    if (container) {
+        createRoot(container).render(
+            React.createElement(React.StrictMode, null, React.createElement(Component))
+        );
+    }
 }
 
-// Portfolio section
-const portfolioContainer = document.getElementById('portfolio_area');
-if (portfolioContainer) {
-    const portfolioRoot = createRoot(portfolioContainer);
-    portfolioRoot.render(
-        React.createElement(
-            React.StrictMode,
-            null,
-            React.createElement(Portfolio, null)
-        )
-    );
+function renderSections() {
+    renderSection('whats_new', Whatsnew);
+    renderSection('portfolio_area', Portfolio);
+}
+
+// 作品への直リンクでは、ブラウザが移動先を探す前に、上にある更新履歴も含めて配置を確定します。
+if (window.location.hash) {
+    flushSync(renderSections);
+} else {
+    renderSections();
 }
