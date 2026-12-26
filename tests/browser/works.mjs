@@ -51,6 +51,7 @@ function browserActions(send) {
       if (location.hash !== hash || !nav || !el?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
       const rect = el.getBoundingClientRect();
       const target = document.querySelector(hash);
+      if (!target) return false;
       const offset = parseFloat(getComputedStyle(target).scrollMarginTop);
       return Math.abs(target.getBoundingClientRect().top - offset) <= 1
         && rect.top >= nav.getBoundingClientRect().bottom - 1 && rect.bottom <= innerHeight;
@@ -94,12 +95,18 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       await expectSection('#portfolio', '.work-section-heading h2');
       await click('.work-directory a[href="#web-works"]');
       await expectSection('#web-works', '.web-work-title');
+      await until('先頭の作品画像', () => document.querySelector('.web-work-media img')?.naturalWidth > 0);
+      await click('.web-work-details summary');
+      await until('制作の詳細の展開', () => document.querySelector('.web-work-details[open] dl')?.checkVisibility());
+      assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '制作の詳細が横にはみ出しています');
+      await click('.web-work-details summary');
+      await until('制作の詳細を閉じた状態', () => !document.querySelector('.web-work-details').open);
       await click('.work-directory a[href="#game-works"]');
       await expectSection('#game-works', '#game-works');
       await click('#game-2 a[href="./games/typegunner/"]');
       await until('TypeGunner の詳細', () => location.pathname === '/portfolio/games/typegunner/'
         && document.querySelector('main h1')?.textContent === 'TypeGunner');
-      await click('main nav a');
+      await click('main nav a[href="../../#game-2"]');
       await expectSection('#game-2', '#game-2 .card-title');
       const previous = await evaluate(() => performance.timeOrigin);
       await send('Page.reload');

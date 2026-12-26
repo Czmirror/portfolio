@@ -180,19 +180,25 @@ const Portfolio = () => {
                     </header>
                     <WorkDirectory />
                     <div id="web-works" className="web-work-list" aria-label="Web制作物・ツール">
-                        {webWorks.map((work) => (
+                        {webWorks.map((work, index) => (
                             <article id={`work-${work.analyticsId}`} className="web-work-card" key={work.title} data-analytics-work={work.analyticsId}>
                                 <div className="web-work-layout">
                                     <figure className="web-work-media">
                                         <img src={work.imageSrc} alt={work.imageAlt} loading="lazy" width="1280" height="720" />
                                     </figure>
                                     <div className="web-work-overview">
-                                        <p className="web-work-category">Web作品</p>
+                                        <p className="web-work-category">
+                                            <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                                            Web作品
+                                        </p>
                                         <h3 className="web-work-title">{work.title}</h3>
                                         <p className="web-work-summary">{work.summary}</p>
                                         <p className="web-work-caption">{work.caption}</p>
                                         <a href={work.links[0].url} className="work-primary-link" target="_blank" rel="noopener noreferrer">
                                             {work.links[0].text}
+                                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <path d="M5 19 19 5M6 5h13v13" />
+                                            </svg>
                                         </a>
                                         <details className="web-work-details">
                                             <summary>制作の詳細</summary>
