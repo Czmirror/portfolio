@@ -1,47 +1,80 @@
+# 検証済みの出力だけを、main への push で GitHub Pages に公開します。
 name: Deploy to GitHub Pages
 
 on:
-    push:
-        branches:
-            - main
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
 
 permissions:
-    contents: read
-    pages: write
-    id-token: write
+  contents: read
 
+# 別のブランチや PR の更新で main の公開を中断しないようにします。
 concurrency:
-    group: 'pages'
-    cancel-in-progress: true
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-    deploy:
-        environment:
-            name: github-pages
-            url: ${{ steps.deployment.outputs.page_url }}
-        runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact_name: ${{ steps.artifact.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
 
-            - name: Set up Node.js
-              uses: actions/setup-node@v3
-              with:
-                  node-version: '20'
-                  cache: 'npm'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test tests/*.test.cjs tests/*.test.mjs
+      - run: GITHUB_PAGES=1 npm run build
+      - run: node --test tests/pages-build.mjs
 
-            - name: Install dependencies
-              run: npm install
+      # 公開だけを再実行した場合も、ビルドした試行の名前を引き継ぎます。
+      - name: Name Pages artifact
+        if: github.event_name == 'push'
+        id: artifact
+        run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
-            - name: Build
-              run: npm run build
-            - name: Setup Pages
-              uses: actions/configure-pages@v3
-            - name: Upload artifact
-              uses: actions/upload-pages-artifact@v3
-              with:
-                  path: './dist'
-            - name: Deploy to GitHub Pages
-              id: deployment
-              uses: actions/deploy-pages@v4
+      - name: Upload Pages artifact
+        if: github.event_name == 'push'
+        id: upload
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: ./dist
+
+      - name: Verify Pages artifact availability
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ARTIFACT_NAME: ${{ steps.artifact.outputs.name }}
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: node scripts/verify-pages-artifact.mjs
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
