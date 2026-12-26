@@ -91,8 +91,11 @@ npm run serve -- --host 127.0.0.1 --port 4173 --base /portfolio/
 node --test tests/*.test.cjs tests/*.test.mjs
 GITHUB_PAGES=1 npm run build
 node --test tests/pages-build.mjs
+node --test tests/pages-navigation.mjs
 git diff --check
 ```
+
+最後のテストは、ビルド後の HTML と React の初期表示を使い、メニュー、作品カテゴリ、TypeGunner の詳細ページとの往復を検査します。外部リンクには接続しません。
 
 lint・型検査用のnpmスクリプトは未設定です。ビルドや単体テストに加え、PC・スマホの表示、画像・動画の読み込み、メニュー操作、途中リロードを確認します。
 
