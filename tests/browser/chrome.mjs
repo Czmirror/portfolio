@@ -1,6 +1,6 @@
 // テスト専用の Chrome と子プロセスのパイプで通信し、デバッグ用ポートは開かない。
 import { spawn } from 'node:child_process';
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { cpus, tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -29,6 +29,7 @@ export async function launchChrome(t) {
   // Chrome は応答と通知を NUL で区切って返す。ページのエラー通知には要求番号がない。
   const pending = new Map();
   const pageErrors = [];
+  const page = new EventEmitter();
   let buffer = '';
   let id = 0;
   child.stdio[4].setEncoding('utf8').on('data', chunk => {
@@ -36,6 +37,7 @@ export async function launchChrome(t) {
     buffer = messages.pop();
     for (const message of messages) {
       const { id, result, error, method, params } = JSON.parse(message);
+      if (method === 'Page.loadEventFired') page.emit('load');
       // エラー本文や引数には利用者のデータが含まれ得るため、CI には種類と位置だけを残す。
       if (method === 'Runtime.exceptionThrown') {
         pageErrors.push('未処理の例外 (行 ' + (params.exceptionDetails.lineNumber + 1) + ')');
@@ -47,7 +49,7 @@ export async function launchChrome(t) {
       const request = pending.get(id);
       if (!request) continue;
       pending.delete(id);
-      if (error) request.reject(new Error(error.message));
+      if (error) request.reject(new Error(request.method + ': ' + error.message));
       else request.resolve(result);
     }
   });
@@ -61,7 +63,7 @@ export async function launchChrome(t) {
   function send(method, params = {}, sessionId) {
     if (!child.stdio[3].writable) throw new Error('Chrome と通信できません');
     const request = Promise.withResolvers();
-    pending.set(++id, request);
+    pending.set(++id, { ...request, method });
     child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
     return request.promise;
   }
@@ -69,5 +71,12 @@ export async function launchChrome(t) {
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const command = (method, params) => send(method, params, sessionId);
   await command('Runtime.enable');
-  return { send: command, pageErrors };
+  await command('Page.enable');
+
+  // 操作前に待ち受ける。遷移中の古い文書を評価すると Chrome が要求を破棄する。
+  async function navigate(action) {
+    const loaded = once(page, 'load', { signal: AbortSignal.timeout(15000) });
+    await Promise.all([loaded, action()]);
+  }
+  return { send: command, pageErrors, navigate };
 }

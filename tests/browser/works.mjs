@@ -74,7 +74,7 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
   });
   t.after(() => new Promise(resolve => site.httpServer.close(resolve)));
   const url = 'http://127.0.0.1:' + site.httpServer.address().port + '/portfolio/';
-  const { send, pageErrors } = await launchChrome(t);
+  const { send, pageErrors, navigate } = await launchChrome(t);
   const { evaluate, until, click, expectSection } = browserActions(send);
 
   for (const [width, height, mobile] of [[1360, 900, false], [390, 844, true]]) {
@@ -84,7 +84,7 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       await send('Emulation.setEmulatedMedia', {
         features: [{ name: 'prefers-reduced-motion', value: mobile ? 'reduce' : 'no-preference' }],
       });
-      await send('Page.navigate', { url });
+      await navigate(() => send('Page.navigate', { url }));
       await until('制作実績と固定メニューの準備', url => location.href === url
         && document.querySelector('#game-2') && getComputedStyle(document.querySelector('.navbar')).position === 'fixed', url);
       if (mobile) await click('.navbar-burger');
@@ -107,16 +107,15 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       await until('制作の詳細を閉じた状態', () => !document.querySelector('.web-work-details').open);
       await click('.work-directory a[href="#game-works"]');
       await expectSection('#game-works', '#game-works', '.featured-games-label');
-      await click('#game-2 a[href="./games/typegunner/"]');
+      await navigate(() => click('#game-2 a[href="./games/typegunner/"]'));
       await until('TypeGunner の詳細', () => location.pathname === '/portfolio/games/typegunner/'
         && document.querySelector('main h1')?.textContent === 'TypeGunner');
-      await click('main nav a[href="../../#game-2"]');
+      await navigate(() => click('main nav a[href="../../#game-2"]'));
       const expectTypeGunner = () => expectSection('#game-2', '#game-2 .card-title', '#game-2 .game-overview .about-content');
       await expectTypeGunner();
       const previous = await evaluate(() => performance.timeOrigin);
-      await send('Page.reload');
-      await until('再読み込み後の新しいページ', previous => performance.timeOrigin !== previous
-        && document.readyState === 'complete', previous);
+      await navigate(() => send('Page.reload'));
+      assert.notEqual(await evaluate(() => performance.timeOrigin), previous, '再読み込み後の新しいページ');
       await expectTypeGunner();
     });
   }
