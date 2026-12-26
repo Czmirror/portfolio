@@ -1,0 +1,50 @@
+// 制作実績に掲載する Web 作品を表示順に定義し、画面と公開前の画像検査で共有します。
+export const webWorks = [
+  {
+    title: 'UINya',
+    analyticsId: 'uinya',
+    imageSrc: './assets/image/portfolio/web/uinya.png',
+    imageAlt: 'UINyaのUI素材エディタ画面',
+    summary: '猫モチーフのゲームUI素材を作成できるSVGジェネレーターです。',
+    caption: 'ボタンやフレーム、ゲージを編集し、SVG・PNGで書き出せます。',
+    overview: 'ゲーム制作で使うボタン、フレーム、ゲージ、テキストボックスなどを、猫モチーフで作れるツールです。',
+    features: 'テンプレート選択、図形・テキスト追加、グループ化、前後関係の変更、SVG/PNG出力、保存・読み込みなどを実装しています。',
+    notes: '猫耳フレーム、肉球ボタン、しっぽ型ゲージなど、ゲームUIとして使いやすいモチーフをテンプレート化しています。',
+    technologies: ['SVG', 'Canvas/UI Editor', 'GitHub Pages'],
+    links: [
+      { text: 'UINyaを開く', url: 'https://czmirror.github.io/UInya/' },
+    ],
+  },
+  {
+    title: 'MimiLab',
+    analyticsId: 'mimilab',
+    imageSrc: './assets/image/portfolio/web/mimilab.png',
+    imageAlt: 'MimiLabの音楽キー・BPM解析ページ',
+    summary: '音声ファイルや動画URLからキー、スケール、BPMなどを解析する耳コピ補助アプリです。',
+    caption: '曲のキーやBPMを確認し、耳コピの準備に活用できます。',
+    overview: '耳コピの前段階で知りたい曲のキー、スケール、BPM、ダイアトニックコードを確認するために作ったアプリです。',
+    features: '音声入力、AI解析、キー・スケール・BPM・ダイアトニックコード表示、GitHub Pagesの紹介ページ、配布導線を整備しています。',
+    notes: 'Essentia.jsやTonal.jsなど、音声解析と音楽理論の既存ライブラリを組み合わせて、耳コピに必要な情報を一画面にまとめています。',
+    technologies: ['Electron', 'Essentia.js', 'Tonal.js', 'yt-dlp', 'ffmpeg'],
+    links: [
+      { text: 'MimiLabを開く', url: 'https://czmirror.github.io/MimiLab/' },
+      { text: '制作記事を読む', url: 'https://note.com/cz_mirror/n/nc1e6d04f73ad' },
+    ],
+  },
+  {
+    title: 'PULSE',
+    analyticsId: 'pulse',
+    imageSrc: './assets/image/portfolio/web/pulse.png',
+    imageAlt: 'PULSEのブラウザリズムゲーム画面',
+    summary: 'Rust製ゲームエンジンBevyをWASMで動かした、ブラウザで遊べるリズムゲームです。',
+    caption: 'クリックやタップのタイミングを合わせる、30秒のリズムゲームです。',
+    overview: '中央のリングに向かって縮むパルス波に合わせてクリックまたはタップする、30秒のシンプルなリズムゲームです。',
+    features: 'Bevy 0.15をWASM向けにビルドし、GitHub ActionsとGitHub Pagesで公開。Web Audio API、初回操作時のAudioContext再開、音量設定の保存に対応しています。',
+    notes: 'ブラウザのオートプレイ制限やWebGL2/WebGPU対応を考慮し、起動できない環境では理由が分かる表示へ切り替える構成にしています。',
+    technologies: ['Rust', 'Bevy', 'WebAssembly', 'Web Audio API', 'GitHub Pages'],
+    links: [
+      { text: 'PULSEを開く', url: 'https://czmirror.github.io/Pulse/' },
+      { text: '制作記事を読む', url: 'https://note.com/cz_mirror/n/n75a420ff32df' },
+    ],
+  },
+];

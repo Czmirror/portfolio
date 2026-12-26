@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import games from '../src/data/portfolioData.json' with { type: 'json' };
+import { webWorks } from '../src/data/webWorks.mjs';
 
 const site = new URL('https://czmirror.github.io/portfolio/');
 const dist = new URL('../dist/', import.meta.url);
@@ -34,6 +35,10 @@ for (const page of ['index.html', 'games/typegunner/index.html']) {
     }
   });
 }
+
+test('Web 作品の紹介画像', () => {
+  for (const work of webWorks) checkFile(work.imageSrc);
+});
 
 test('背景画像と各ゲームの画像・動画・詳細ページ', () => {
   const styles = new URL('assets/css/styles.css', site);
