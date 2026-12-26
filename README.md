@@ -20,12 +20,12 @@ Firebaseは使用していません。更新履歴や掲載作品のデータは
 
 ## ローカル開発
 
-Node.jsとnpmが必要です。実行環境は `package.json`・`package-lock.json` と `.github/workflows/` の設定を確認してください。
+CI と同じ Node.js 24 と npm を使用します。依存のバージョンは `package-lock.json` で固定しています。
 
 ```sh
 git clone --recurse-submodules git@github.com:Czmirror/portfolio.git
 cd portfolio
-npm ci --no-audit --no-fund
+npm ci --ignore-scripts --no-audit --no-fund
 npm run dev
 ```
 
@@ -67,7 +67,8 @@ npm run serve -- --host 127.0.0.1 --port 4173 --base /portfolio/
 | `public/assets/image/` | 画像・動画・背景。素材の出典は各ディレクトリの台帳を参照 |
 | `public/assets/js/animations.js` | 表示アニメーション、ページ内移動、メニュー操作 |
 | `game/` | ゲーム実装。現在のViteビルドでは独立した公開ページとして設定していない |
-| `tests/` | 表示判定とGA計測の回帰テスト |
+| `tests/` | 表示判定、GA計測、公開ファイルの照合とビルド結果のテスト |
+| `scripts/verify-pages-artifact.mjs` | 公開前に GitHub 上のアップロード結果を照合 |
 | `docs/` | 既知の問題、作業計画、検証記録 |
 | `.harness/upstream/` | 非公開の共通ハーネス（Gitサブモジュール） |
 
@@ -88,6 +89,7 @@ npm run serve -- --host 127.0.0.1 --port 4173 --base /portfolio/
 ```sh
 node --test tests/*.test.cjs tests/*.test.mjs
 GITHUB_PAGES=1 npm run build
+node --test tests/pages-build.mjs
 git diff --check
 ```
 
@@ -103,7 +105,9 @@ GAは本番の `https://czmirror.github.io/portfolio/` 配下だけで読み込�
 
 ## 公開
 
-`main` へのpushで `.github/workflows/` のGitHub Pagesワークフローが実行され、`dist/` が公開されます。依存のインストール・ビルド・デプロイは既存ワークフローに従います。
+ブランチへの push と `main` 宛てのプルリクエストで、[ワークフロー](.github/workflows/deploy.yml) がテスト、公開用ビルド、出力の検査を実行します。push の場合は検査済みの `dist/` を GitHub Actions に保存し、今回のアップロードと一致するか照合します。公開先は既存の `github-pages` 環境で、公開するのは `main` への push のみです。
+
+一覧への反映に時間がかかる場合は、[公開前検証](docs/specs/pages-ci.md)で最大 5 回照会します。公開だけが失敗した場合は、ファイルの有効期限内なら公開ジョブのみの再実行で同じ出力を利用できます。
 
 push後はGitHub Actionsの成功だけでなく、公開サイトの表示と更新履歴・素材の反映も確認します。非公開のハーネスはサイトのビルド依存ではなく、現在のデプロイでも取得しません。
 
