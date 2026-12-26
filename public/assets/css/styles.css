@@ -24,9 +24,21 @@
     --section-space: clamp(3rem, 6vw, 5rem);
     --label-spacing: 0.18em;
     --label-size: 0.8125rem;
-    --art-height: clamp(10rem, 52vw, 19rem);
-    --hero-title-size: clamp(2.5rem, 5.4vw, 5rem);
-    --hero-art-light: 1.55;
+    /* 冒頭の仮の調整値です。ヘッダー・本文・更新履歴を同じ左右の余白にそろえます。 */
+    --page-gutter: max(clamp(1.5rem, 6vw, 5.5rem), (100% - 78rem) / 2);
+    --hero-space: clamp(4rem, 6.5vw, 6.5rem);
+    --hero-title-size: clamp(3.5rem, 6.3vw, 5.5rem);
+    --hero-lead-size: clamp(1rem, 1.3vw, 1.125rem);
+    --hero-copy-width: 36em;
+    --hero-media-width: 110rem;
+    --hero-art-light: 1.85;
+    --art-height: clamp(11rem, 56vw, 22rem);
+    --meta-size: 0.875rem;
+    --hero-step: 8s;
+    --hero-cycle: calc(3 * var(--hero-step));
+    --action-height: 3.25rem;
+    --news-date-width: 7.5rem;
+    --news-inset: 0.75rem;
     --shadow-panel: 0 12px 30px rgba(0, 0, 0, 0.18), inset 0 1px rgba(190, 237, 245, 0.04);
     --shadow-panel-hover: 0 14px 34px rgba(0, 0, 0, 0.26), inset 0 1px rgba(120, 220, 232, 0.24);
     --pattern-step: 24px;
@@ -149,17 +161,22 @@
 }
 
 .hero-background .hero-body {
-    padding: clamp(3rem, 6vw, 6rem) 2rem;
+    padding: var(--hero-space) var(--page-gutter);
+}
+
+.hero-background .container,
+.whats-new-section .container {
+    max-width: none;
 }
 
 .hero-intro {
-    max-width: min(54%, 42rem);
+    max-width: 52%;
     text-align: left;
 }
 
 .hero-background__media,
 .hero-background__layer,
-.hero-background__overlay {
+.hero-background__layer::before {
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -167,65 +184,130 @@
 
 .hero-background__media {
     z-index: -1;
+    max-width: var(--hero-media-width);
+    margin-inline: auto;
     overflow: hidden;
-    background-color: var(--color-hero);
-}
-
-.hero-background__layer {
-    left: 40%;
-    background: no-repeat center / cover;
-    animation: hero-fade 24s ease-in-out infinite;
-}
-
-.hero-background__layer--rayser {
-    background-image: url('../image/RAYSER_Library_3840x1240.png');
-    /* 機体周りの黒を紺に溶かし、横長の原画の上下に境界線を残しません。 */
-    background-size: 140% auto;
-    background-position: right center;
-    mix-blend-mode: screen;
-    filter: brightness(var(--hero-art-light));
-}
-
-.hero-background__layer--typegunner {
-    background-image: url('../image/TypeGunner_Library_3840x1240.png');
-    /* バナー左半分の人物を表示し、右半分にあるロゴを切り離します。 */
-    background-position: left center;
-    background-size: 200% auto;
-    aspect-ratio: 1920 / 1240;
-    top: 50%;
-    bottom: auto;
-    transform: translateY(-50%);
-    mask-image: linear-gradient(transparent, black 12% 88%, transparent);
-    animation-delay: -16s;
-}
-
-.hero-background__layer--chikenrunv2 {
-    background-image: url('../image/portfolio/chikenrunv2/game_visual.gif');
-    background-position: center 30%;
-    animation-delay: -8s;
-}
-
-.hero-background__overlay {
     background:
-        linear-gradient(90deg, var(--color-hero) 40%, rgba(8, 15, 29, 0.84) 52%, transparent 74%),
-        linear-gradient(var(--color-hero), transparent 20% 75%, var(--color-hero));
+        radial-gradient(ellipse at 80% 50%, var(--color-glow-cyan), transparent 48%),
+        var(--color-hero);
 }
 
-.hero-background__overlay::after {
+@media (min-width: 110rem) {
+    .hero-background__media {
+        mask-image: linear-gradient(90deg, transparent, black 10% 90%, transparent);
+    }
+}
+
+.hero-background__media::before {
     content: '';
     position: absolute;
     inset: 0;
-    background:
-        radial-gradient(ellipse at left bottom, var(--color-glow-cyan), transparent 65%),
-        var(--sci-fi-texture) left center / cover;
+    background: var(--sci-fi-texture) left center / cover;
     opacity: var(--about-texture-opacity);
     mask-image: linear-gradient(90deg, black, transparent 65%);
 }
 
-/* 各作品の表示時間は従来どおり8秒ずつとし、横移動をなくして絵だけを重ねます。 */
+/* 画像と作品名を一緒に切り替えます。マスクと明るさは画像だけに適用します。 */
+.hero-background__layer {
+    animation: hero-fade var(--hero-cycle) ease-in-out infinite;
+}
+
+.hero-background__layer::before {
+    content: '';
+    left: 40%;
+    background: no-repeat center / cover;
+    mask-image: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.18) 21%, black 52%);
+}
+
+.hero-background__layer--rayser {
+    /* 作品名と画像をまとめたレイヤーで、原画の黒をページの紺になじませます。 */
+    mix-blend-mode: screen;
+}
+
+.hero-background__layer--rayser::before {
+    background-image: url('../image/RAYSER_Library_3840x1240.png');
+    background-size: 140% auto;
+    background-position: right center;
+    filter: brightness(var(--hero-art-light));
+}
+
+.hero-background__layer--typegunner {
+    animation-delay: calc(-2 * var(--hero-step));
+}
+
+.hero-background__layer--typegunner::before,
+.hero-background__layer--chikenrunv2::before {
+    /* 作品ロゴが写り込まない範囲を使い、上下の境界を背景へ溶かします。 */
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    background-image:
+        linear-gradient(var(--color-hero), transparent 15% 72%, var(--color-hero)),
+        var(--hero-art);
+    background-position: center, left top;
+}
+
+.hero-background__layer--typegunner::before {
+    --hero-art: url('../image/TypeGunner_Library_3840x1240.png');
+    aspect-ratio: 1920 / 1240;
+    background-size: auto, 200% auto;
+}
+
+.hero-background__layer--chikenrunv2 {
+    animation-delay: calc(-1 * var(--hero-step));
+}
+
+.hero-background__layer--chikenrunv2::before {
+    --hero-art: url('../image/portfolio/chikenrunv2/game_visual.gif');
+    aspect-ratio: 5 / 3;
+}
+
+.hero-credit {
+    position: absolute;
+    right: var(--page-gutter);
+    max-width: calc(100% - 2 * var(--page-gutter));
+    bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--color-text);
+    font-size: var(--meta-size);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-shadow: 0 1px 4px var(--color-hero);
+}
+
+.hero-credit b {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+    color: var(--color-accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.hero-credit b::after {
+    content: '';
+    width: 3rem;
+    height: 1px;
+    background: currentColor;
+}
+
+/* 画像の重なる時間は従来どおりに保ち、作品名だけは交差させません。 */
 @keyframes hero-fade {
     0%, 26%, 100% { opacity: 1; }
     33.333%, 92.666% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .hero-credit {
+        animation: credit-fade var(--hero-cycle) ease-in-out infinite;
+        animation-delay: inherit;
+    }
+}
+
+@keyframes credit-fade {
+    0%, 26%, 100% { opacity: 1; }
+    29.5%, 96.5% { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -242,69 +324,123 @@
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.25rem 1rem;
-    margin: 1rem 0 1.5rem;
+    gap: 0.5rem 1.5rem;
+    margin: 1rem 0 2rem;
     font-size: var(--hero-title-size);
     line-height: 1.08;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.045em;
+    overflow-wrap: anywhere;
     color: var(--color-text);
 }
 
-.hero-text span {
-    font-size: 0.43em;
-    letter-spacing: 0.03em;
-    font-weight: 500;
-    white-space: nowrap;
+.hero-underscore {
+    color: var(--color-accent);
+}
+
+.hero-name {
+    border-inline-start: 1px solid var(--color-border-highlight);
+    padding-inline-start: 0.9em;
+    font-size: max(1rem, 0.32em);
+    letter-spacing: 0.08em;
+    font-weight: 600;
 }
 
 .hero-lead,
 .hero-note {
+    max-width: var(--hero-copy-width);
     line-height: 1.85;
-    text-wrap: pretty;
+    text-wrap: balance;
+    line-break: strict;
+    word-break: auto-phrase;
 }
 
 .hero-lead {
     color: var(--color-text);
-    font-size: clamp(1rem, 1.35vw, 1.125rem);
+    font-size: var(--hero-lead-size);
+    font-weight: 500;
+}
+
+/* 横幅が十分にあるときのみ、文節の切れ目で改行します。 */
+@media (min-width: 34rem) and (max-width: 900px), (min-width: 1024px) {
+    .hero-lead span {
+        display: block;
+    }
 }
 
 .hero-note {
     color: var(--color-text-muted);
-    margin-top: 0.75rem;
+    margin-top: 1rem;
 }
 
 .hero-actions {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 0.5rem 1rem;
-    margin-top: 1.75rem;
+    gap: 0.5rem 1.5rem;
+    margin-top: 2rem;
+}
+
+/* 画像が右、メニューが折りたたみになる幅でも3つのリンクを一列に収めます。 */
+@media (min-width: 901px) and (max-width: 1023px) {
+    .hero-actions {
+        column-gap: 1rem;
+    }
 }
 
 @media (max-width: 900px) {
     .hero-background .hero-body {
-        padding: var(--art-height) 1.5rem 2rem;
+        padding-block: calc(var(--art-height) + 1rem) 2rem;
     }
 
     .hero-background__media {
-        height: calc(var(--art-height) + 3rem);
+        height: var(--art-height);
+        mask-image: linear-gradient(black 92%, transparent);
     }
 
-    .hero-background__layer {
+    .hero-background__layer::before {
         left: 0;
+        mask-image: linear-gradient(black 65%, transparent);
     }
 
-    .hero-background__layer--rayser {
+    .hero-background__layer--rayser::before {
         background-size: 156% auto;
-        background-position: 86% 30%;
+        background-position: 86% 34%;
     }
 
-    .hero-background__overlay {
-        background: linear-gradient(transparent 50%, var(--color-hero) 94%);
+    .hero-background__layer--typegunner::before,
+    .hero-background__layer--chikenrunv2::before {
+        top: 0;
+        bottom: 0;
+        aspect-ratio: auto;
+        transform: none;
+        background-image: var(--hero-art);
+        background-position: center 8%;
     }
 
+    .hero-background__layer--typegunner::before {
+        background-size: 200% auto;
+        background-position: left 70%;
+    }
+
+    .hero-credit {
+        bottom: 1rem;
+        gap: 0.75rem;
+        font-size: var(--label-size);
+    }
+
+    .hero-credit b::after {
+        width: 2rem;
+    }
+
+    .hero-lead,
+    .hero-note,
     .hero-intro {
         max-width: none;
+    }
+
+    .hero-lead,
+    .hero-note {
+        line-height: 1.75;
     }
 }
 
@@ -380,8 +516,8 @@ button:focus-visible,
 
 /* 更新履歴は日付とタイトルを表示し、本文は開いた行の下に置く。 */
 .whats-new-section {
-    padding-block: clamp(1.75rem, 4vw, 3rem);
-    background: linear-gradient(110deg, var(--color-accent-soft), transparent 70%);
+    padding: clamp(2rem, 4vw, 3.5rem) var(--page-gutter);
+    background-color: var(--color-page);
     border-bottom: 1px solid var(--color-border);
 }
 
@@ -406,11 +542,11 @@ button:focus-visible,
 
 .whats-new-entry > summary {
     display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr) auto;
+    grid-template-columns: var(--news-date-width) minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.25rem 1rem;
     box-sizing: border-box;
-    padding: 0.875rem 0.5rem;
+    padding: 1rem var(--news-inset);
     list-style: none;
 }
 
@@ -438,8 +574,15 @@ button:focus-visible,
     color: var(--color-accent);
 }
 
-.whats-new-section summary:hover {
+.whats-new-entry[open],
+.whats-new-section summary:active {
     background-color: var(--color-accent-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .whats-new-section details:not([open]) > summary:hover {
+        background-color: var(--color-accent-soft);
+    }
 }
 
 .whats-new-section summary:focus-visible {
@@ -448,13 +591,16 @@ button:focus-visible,
 }
 
 .whats-new-entry time {
+    font-size: var(--meta-size);
     font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
     font-weight: 600;
 }
 
 .whats-new-entry p {
     max-width: 72ch;
-    padding: 0 0.5rem 0.85rem;
+    margin-left: calc(var(--news-date-width) + 1rem + var(--news-inset));
+    padding: 0 2rem 1rem 0;
     line-height: 1.7;
 }
 
@@ -465,7 +611,6 @@ button:focus-visible,
 @media (max-width: 600px) {
     .whats-new-entry > summary {
         grid-template-columns: 1fr auto;
-        padding-inline: 0;
     }
 
     .whats-new-entry > summary::after {
@@ -473,8 +618,8 @@ button:focus-visible,
         grid-row: 1 / 3;
     }
 
-    .whats-new-entry time {
-        font-size: 0.875rem;
+    .whats-new-entry p {
+        margin-left: var(--news-inset);
     }
 }
 
@@ -1213,13 +1358,14 @@ html:has(.gallery-dialog[open]) {
     }
 
     .hero-intro {
-        --hero-title-size: clamp(1.875rem, 9.7vw, 3.25rem);
+        --hero-title-size: clamp(2rem, 11.5vw, 3.25rem);
         --label-size: clamp(0.625rem, 3.25vw, 0.8125rem);
         --label-spacing: 0.14em;
     }
 
     .hero-intro .hero-text {
-        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+        gap: 0.5rem 1rem;
     }
 
     .case-format > div {
@@ -1325,7 +1471,7 @@ html:has(.gallery-dialog[open]) {
 /* 固定ヘッダーの高さと、各リンクの移動先で確保する余白をそろえます。 */
 .navbar.is-transparent {
     min-height: var(--nav-height);
-    padding-inline: max(1rem, (100% - 1344px) / 2);
+    padding-inline: var(--page-gutter);
     background: var(--color-header);
     box-shadow: 0 1px var(--color-border);
 }
@@ -1334,8 +1480,24 @@ html:has(.gallery-dialog[open]) {
     min-height: var(--nav-height);
 }
 
+.navbar-brand .navbar-item {
+    padding-inline: 0;
+}
+
+.navbar-brand .navbar-item img {
+    width: auto;
+    height: 2.25rem;
+    max-height: none;
+}
+
 .navbar-menu {
     background: transparent;
+}
+
+.navbar-end .navbar-item {
+    gap: 0.5rem;
+    min-height: 44px;
+    font-weight: 500;
 }
 
 @media (min-width: 1024px) {
@@ -1348,7 +1510,7 @@ html:has(.gallery-dialog[open]) {
         border-radius: var(--control-radius);
     }
 
-    .navbar-end .navbar-item:last-child {
+    .navbar-end .navbar-item[href="#contact"] {
         margin-left: 0.5rem;
         color: var(--color-accent);
         border: 1px solid var(--color-border-highlight);
@@ -1363,12 +1525,23 @@ html:has(.gallery-dialog[open]) {
 
     .navbar-brand {
         align-items: center;
+        padding-inline: var(--page-gutter) calc(var(--page-gutter) - 1rem);
+    }
+
+    .navbar-brand .navbar-item img {
+        height: 2rem;
     }
 
     .navbar-menu {
         max-height: calc(100dvh - var(--nav-height));
         overflow-y: auto;
         background: var(--color-page);
+    }
+
+    .navbar-end .navbar-item {
+        display: flex;
+        align-items: center;
+        padding-inline: var(--page-gutter);
     }
 }
 
@@ -1377,10 +1550,17 @@ html:has(.gallery-dialog[open]) {
     color: var(--color-text-muted);
 }
 
-.navbar-item:hover,
-.navbar-item:focus {
+.navbar-item:active,
+.navbar-item:focus-visible {
     color: var(--color-accent);
     background-color: var(--color-accent-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .navbar-end .navbar-item:hover {
+        color: var(--color-accent);
+        background-color: var(--color-accent-soft);
+    }
 }
 
 .store-card,
@@ -1415,6 +1595,11 @@ html:has(.gallery-dialog[open]) {
     border-color: transparent;
 }
 
+.hero-actions .hero-primary-action {
+    min-height: var(--action-height);
+    padding-inline: clamp(1rem, 2vw, 1.5rem);
+}
+
 .button.hero-primary-action,
 .work-primary-link,
 .game-play-link,
@@ -1426,26 +1611,39 @@ html:has(.gallery-dialog[open]) {
     font-weight: 700;
 }
 
-.button.hero-primary-action:hover,
-.work-primary-link:hover,
-.game-play-link:hover,
-.game-platform a:hover {
-    background: var(--color-text);
-    color: var(--color-page);
-}
-
 .hero-secondary-action {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding-inline: 0.5rem;
-    color: var(--color-text-muted);
+    color: var(--color-text);
+    font-weight: 500;
     text-decoration: underline;
-    text-underline-offset: 0.2em;
+    text-decoration-color: var(--color-border-highlight);
+    text-underline-offset: 0.4em;
 }
 
-.hero-secondary-action:hover {
+.hero-secondary-action:active,
+.hero-secondary-action:focus-visible {
     color: var(--color-accent);
+}
+
+.hero-actions .hero-primary-action:active {
+    background: var(--color-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .button.hero-primary-action:hover,
+    .work-primary-link:hover,
+    .game-play-link:hover,
+    .game-platform a:hover {
+        background: var(--color-text);
+        color: var(--color-page);
+    }
+
+    .hero-secondary-action:hover {
+        color: var(--color-accent);
+        text-decoration-color: currentColor;
+    }
 }
 
 .profile-icon {

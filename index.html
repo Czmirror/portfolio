@@ -86,7 +86,7 @@
 <nav class="navbar is-transparent is-fixed-top">
     <div class="navbar-brand">
         <a class="navbar-item" href="#home">
-            <img src="./assets/image/logo_Cz_mirror.png" alt="Cz_mirror" loading="lazy">
+            <img src="./assets/image/logo_Cz_mirror.png" alt="Cz_mirror" width="614" height="189">
         </a>
         <button type="button" class="navbar-burger burger" data-target="navbarMenu"
                 aria-label="ナビゲーションメニュー" aria-controls="navbarMenu" aria-expanded="false">
@@ -101,26 +101,37 @@
             <a class="navbar-item" href="#about">自己紹介</a>
             <a class="navbar-item" href="#consultation">相談できること</a>
             <a class="navbar-item" href="#portfolio">制作実績</a>
-            <a class="navbar-item" href="#contact">お問い合わせ</a>
+            <a class="navbar-item" href="#contact">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+                    <rect x="2.5" y="4.5" width="19" height="15" rx="2"/>
+                    <path d="m3 6 9 7 9-7"/>
+                </svg>
+                お問い合わせ
+            </a>
         </div>
     </div>
 </nav>
 
-<!-- Page Title with Background Image -->
+<!-- 背景の作品名は画像と同じ順に切り替えます。読み上げ用の作品情報は制作実績にあります。 -->
 <section id="home" class="hero hero-background">
     <div class="hero-background__media" aria-hidden="true">
-        <div class="hero-background__layer hero-background__layer--rayser"></div>
-        <div class="hero-background__layer hero-background__layer--typegunner"></div>
-        <div class="hero-background__layer hero-background__layer--chikenrunv2"></div>
-        <div class="hero-background__overlay"></div>
+        <div class="hero-background__layer hero-background__layer--rayser">
+            <span class="hero-credit"><b>01</b> RAYSER</span>
+        </div>
+        <div class="hero-background__layer hero-background__layer--typegunner">
+            <span class="hero-credit"><b>02</b> TypeGunner</span>
+        </div>
+        <div class="hero-background__layer hero-background__layer--chikenrunv2">
+            <span class="hero-credit"><b>03</b> 崖っぷちチキンラン(V2)</span>
+        </div>
     </div>
     <div class="hero-body">
         <div class="container has-text-centered">
             <div class="hero-intro">
                 <p class="section-label" lang="en">Web Engineer / Game Developer</p>
-                <h1 class="title hero-text">Cz_mirror <span>/ 森 一茂</span></h1>
+                <h1 class="title hero-text"><span>Cz<span class="hero-underscore">_</span>mirror</span> <span class="hero-name">森 一茂</span></h1>
                 <p class="hero-lead">
-                    PHP / Laravelを中心に、会員基盤・認証の設計とサービスの長期運用・改善を経験してきたWebエンジニアです。個人ではWebツールやゲームを制作・公開しています。
+                    PHP / Laravelを中心に、会員基盤・認証の設計と<span>サービスの長期運用・改善を経験してきたWebエンジニアです。</span><span>個人ではWebツールやゲームを制作・公開しています。</span>
                 </p>
                 <p class="hero-note">
                     WebサイトやLINEを使った仕組みづくり、業務や連絡作業の整理もご相談ください。既存サービスの活用も含めて、現実的な進め方を提案します。
