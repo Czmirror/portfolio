@@ -64,10 +64,18 @@ const top = readPage('index.html');
 const typegunner = readPage('games/typegunner/index.html');
 const sections = await renderSections();
 
-test('トップのメニューに主要な5項目がある', () => {
+test('スマホのメニューボタンが主要な5項目のある表示領域を指す', () => {
   const menu = top.match(/<nav\b[^>]*\bnavbar\b[^>]*>[\s\S]*?<\/nav>/i);
   assert.ok(menu, 'ナビゲーションメニューがありません');
-  requireLinks(menu[0], home, {
+  const button = menu[0].match(/<button\b[^>]*\bnavbar-burger\b[^>]*>/i);
+  const panel = menu[0].match(/<div\b[^>]*\bnavbar-menu\b[^>]*>/i);
+  assert.ok(button && panel, 'メニューボタンか表示領域がありません');
+  const id = attribute(panel[0], 'id');
+  assert.ok(id, 'メニューの表示領域に ID がありません');
+  assert.equal(attribute(button[0], 'data-target'), id, 'メニューボタンの操作対象');
+  assert.equal(attribute(button[0], 'aria-controls'), id, '読み上げ用の操作対象');
+  assert.equal(ids(top + sections).filter(value => value === id).length, 1, 'メニューの表示領域 #' + id);
+  requireLinks(menu[0].slice(panel.index), home, {
     'ホーム': '#home',
     '自己紹介': '#about',
     '相談できること': '#consultation',
