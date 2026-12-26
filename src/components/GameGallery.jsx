@@ -1,0 +1,100 @@
+// GameSectionの作品ごとにメディアを選択します。動画の読み込みは選択後に限定します。
+import React, { useRef, useState } from 'react';
+import { LazyImage, LazyVideo } from '../hooks/useLazyLoad.jsx';
+import { getGallery } from '../gameGallery.mjs';
+
+// 掲載データの相対パスをそのまま使い、複数の静止画がある場合だけ拡大操作を提供します。
+export default function GameGallery({ title, imageSrc, screenshots }) {
+  const [selectedSrc, select] = useState(null);
+  const dialog = useRef(null);
+  const { items, current, number, count, previous, next } = getGallery(screenshots, imageSrc, selectedSrc);
+  const canZoom = next && typeof HTMLDialogElement !== 'undefined'
+    && typeof HTMLDialogElement.prototype.showModal === 'function';
+  const description = current.alt || `${title}のゲーム画面`;
+
+  function openImage(event) {
+    // ポインターで押してもボタンにフォーカスしないブラウザで、閉じた後の戻り先を確保します。
+    event.currentTarget.focus({ preventScroll: true });
+    dialog.current.showModal();
+  }
+
+  function navigate(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    select(event.key === 'ArrowLeft' ? previous.src : next.src);
+  }
+
+  return (
+    <div className="game-gallery">
+      <div className="main-media-container">
+        {current.type === 'video' ? (
+          <LazyVideo key={current.src} src={current.src} controls playsInline disablePictureInPicture
+            preload="metadata" aria-label={`${title}の動画`} className="main-media" />
+        ) : (
+          <LazyImage key={current.src} src={current.src} alt={description} className="main-media" />
+        )}
+        {canZoom && (
+          <button type="button" className="gallery-zoom" aria-haspopup="dialog"
+            aria-label={`${title}の画像を拡大`} onClick={openImage}>
+            <span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+              </svg>
+              拡大
+            </span>
+          </button>
+        )}
+      </div>
+      {items.length > 1 && (
+        <div className="thumbnails" role="group" aria-label={`${title}の画像と動画`}>
+          {items.map((item, index) => (
+            <div key={item.src} className="thumbnail-wrapper">
+              {item.type === 'image' && <LazyImage src={item.src} alt="" />}
+              <button type="button" aria-pressed={item === current}
+                aria-label={item.type === 'video' ? `${title}の動画を表示` : item.alt || `${title}の画像 ${index + 1}`}
+                onClick={() => select(item.src)}>
+                {item.type === 'video' && (
+                  <>
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                      <path d="M3 2v12l10-6z" />
+                    </svg>
+                    動画
+                  </>
+                )}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {canZoom && (
+        <dialog className="gallery-dialog" ref={dialog} aria-label={`${title}の拡大画像`} onKeyDown={navigate}>
+          <div className="gallery-toolbar">
+            <strong>{title}</strong>
+            <button type="button" onClick={() => dialog.current.close()} aria-label="閉じる">
+              <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M4 4l12 12M16 4L4 16" />
+              </svg>
+            </button>
+          </div>
+          <LazyImage key={current.src} src={current.src} alt={description} />
+          <div className="gallery-controls">
+            <button type="button" onClick={() => select(previous.src)} aria-label="前の画像">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M13 3l-7 7 7 7" />
+              </svg>
+            </button>
+            <p aria-live="polite" aria-atomic="true">
+              <span>{number} / {count}</span> {description}
+            </p>
+            <button type="button" onClick={() => select(next.src)} aria-label="次の画像">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M7 3l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </dialog>
+      )}
+    </div>
+  );
+}

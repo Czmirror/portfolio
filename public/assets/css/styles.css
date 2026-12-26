@@ -599,24 +599,213 @@ main.portfolio .about-content {
     border: 1px solid var(--color-border);
 }
 
-/* サムネイル */
+/* 作品内のギャラリー。仮の寸法はスマホでも操作領域を確保するための値です。 */
+.game-gallery {
+    --gallery-gap: 0.5rem;
+    --gallery-target: 2.75rem;
+    --gallery-width: 80rem;
+    --gallery-backdrop: rgba(3, 8, 16, 0.9);
+}
+
+.game-gallery .main-media-container {
+    position: relative;
+    margin-bottom: 0.75rem;
+}
+
+.game-gallery button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: var(--color-text);
+    cursor: pointer;
+    border-radius: var(--control-radius);
+}
+
+.game-gallery .gallery-zoom {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    justify-content: flex-end;
+    align-items: flex-end;
+    padding: var(--gallery-gap);
+    cursor: zoom-in;
+}
+
+.gallery-zoom span {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem var(--gallery-gap);
+    background: var(--color-header);
+    border: 1px solid var(--color-border-highlight);
+    border-radius: var(--control-radius);
+    font-size: var(--label-size);
+}
+
+.gallery-zoom:is(:hover, :focus-visible) span,
+.gallery-dialog button:is(:hover, :focus-visible) {
+    background: var(--color-accent);
+    color: var(--color-page);
+}
+
+/* サムネイルの枠は画像の読み込み中も選択時も同じ大きさに保ちます。 */
 .thumbnails {
     display: flex;
     justify-content: center;
-    gap: 10px;
+    gap: var(--gallery-gap);
 }
+
 .thumbnail-wrapper {
-    cursor: pointer;
-    transition: border 0.3s ease;
+    position: relative;
     flex: 1;
+    min-width: 0;
     max-width: 100px;
-    overflow: hidden;
-    border-radius: 3px;
-    display: block;
-    aspect-ratio: 16/9;
+    min-height: var(--gallery-target);
+    aspect-ratio: 16 / 9;
+    border-radius: var(--control-radius);
+    background: var(--color-hero);
 }
-.thumbnail-wrapper.active {
+
+.thumbnail-wrapper .lazy-image-container {
+    position: absolute;
+    overflow: hidden;
+    border-radius: inherit;
+}
+
+.thumbnail-wrapper .lazy-image {
+    display: block;
+    object-fit: cover;
+}
+
+.thumbnail-wrapper .loading-spinner {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.thumbnail-wrapper button {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    align-content: center;
+    color: var(--color-accent);
+    font-weight: 600;
+    font-size: var(--label-size);
+    border: 1px solid var(--color-border);
+}
+
+.thumbnail-wrapper button:hover {
+    border-color: var(--color-border-highlight);
+}
+
+.thumbnail-wrapper button[aria-pressed="true"] {
     border: 2px solid var(--color-accent);
+    box-shadow: inset 0 0 0 2px var(--color-hero);
+}
+
+html:has(.gallery-dialog[open]) {
+    overflow: hidden;
+}
+
+.gallery-dialog {
+    width: min(96vw, var(--gallery-width));
+    max-width: none;
+    max-height: 96vh;
+    max-height: 96dvh;
+    margin: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--surface-radius);
+    padding: 0;
+    background: var(--color-hero);
+    color: var(--color-text);
+    overscroll-behavior: contain;
+}
+
+.gallery-dialog::backdrop {
+    background: var(--gallery-backdrop);
+}
+
+.gallery-dialog .lazy-image-container {
+    aspect-ratio: 16 / 9;
+    height: auto;
+    max-height: calc(96vh - 9rem);
+    max-height: calc(96dvh - 9rem);
+    display: grid;
+    place-items: center;
+}
+
+.gallery-dialog .lazy-image {
+    position: absolute;
+    inset: 0;
+    object-fit: contain;
+}
+
+.gallery-toolbar,
+.gallery-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--gallery-gap);
+    gap: var(--gallery-gap);
+    background: var(--color-surface);
+}
+
+.gallery-toolbar strong {
+    color: inherit;
+    padding-left: var(--gallery-gap);
+}
+
+.gallery-dialog button {
+    flex: none;
+    width: var(--gallery-target);
+    height: var(--gallery-target);
+    border: 1px solid var(--color-border);
+}
+
+.gallery-controls p {
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+.gallery-controls span {
+    display: inline-block;
+    margin-inline: 0.25rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-accent);
+}
+
+@media (max-width: 26rem) {
+    .thumbnail-wrapper button {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        gap: 0;
+    }
+}
+
+/* 横向きのスマホでは操作を1段にまとめ、画像の高さを確保します。 */
+@media (orientation: landscape) and (max-height: 32rem) {
+    .gallery-dialog[open] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .gallery-dialog .lazy-image-container {
+        grid-area: 1 / 1 / 2 / 3;
+        max-height: calc(96vh - 4.5rem);
+        max-height: calc(96dvh - 4.5rem);
+    }
+
+    .gallery-toolbar {
+        grid-area: 2 / 2;
+    }
+
+    .gallery-toolbar strong {
+        display: none;
+    }
 }
 
 .contact-guide {
@@ -1131,27 +1320,6 @@ main.portfolio .about-content {
 .main-media-container .lazy-video {
     display: block;
     object-fit: contain;
-}
-
-/* Thumbnail lazy loading styles */
-.thumbnail-wrapper .lazy-image-container,
-.thumbnail-wrapper .lazy-video-container {
-    width: 100%;
-    height: 100%;
-    display: block;
-}
-
-.thumbnail-wrapper .lazy-image,
-.thumbnail-wrapper .lazy-video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.thumbnail-wrapper .lazy-placeholder {
-    width: 100%;
-    height: 100%;
 }
 
 /* 固定ヘッダーの高さと、各リンクの移動先で確保する余白をそろえます。 */
