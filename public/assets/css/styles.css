@@ -995,9 +995,9 @@ html:has(.gallery-dialog[open]) {
     max-width: 1374px;
 }
 
-/* 見出しへ移動した後に100px戻るずれを防ぎ、作品欄は位置を動かさず表示します。 */
+/* 再読み込み時は :target の確定前にスクロール位置が復元されるため、作品欄は初めから動かしません。 */
 .js.motion-ok #portfolio.slide-in,
-.js.motion-ok .portfolio.slide-in:target {
+.js.motion-ok .portfolio.slide-in {
     transform: none;
     transition: opacity 0.6s ease-out;
 }

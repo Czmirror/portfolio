@@ -92,10 +92,13 @@ node --test tests/*.test.cjs tests/*.test.mjs
 GITHUB_PAGES=1 npm run build
 node --test tests/pages-build.mjs
 node --test tests/pages-navigation.mjs
+node --test tests/browser/works.mjs
 git diff --check
 ```
 
-最後のテストは、ビルド後の HTML と React の初期表示を使い、メニュー、作品カテゴリ、TypeGunner の詳細ページとの往復を検査します。外部リンクには接続しません。
+`pages-navigation.mjs` は HTML と React の初期表示を通信なしで照合します。`tests/browser/works.mjs` はビルド後のサイトを一時的にローカル配信し、PC とスマホ幅の Chrome でメニュー、作品カテゴリ、TypeGunner の往復と再読み込みを確認します。
+
+ブラウザ試験には Node.js 24 と Google Chrome を使います。macOS の標準のインストール先か Linux の `google-chrome` を探します。別の場所にある場合は `CHROME_BIN` に実行ファイルのパスを指定してください。ログイン済みのプロファイルは使いません。サイトと同じ Bulma の CSS を読み込むため、`cdn.jsdelivr.net` への接続が必要です。外部の動画、音源、フォームの読み込みはテスト用の配信設定で止めます。
 
 lint・型検査用のnpmスクリプトは未設定です。ビルドや単体テストに加え、PC・スマホの表示、画像・動画の読み込み、メニュー操作、途中リロードを確認します。
 

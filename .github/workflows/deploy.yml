@@ -40,6 +40,8 @@ jobs:
       - run: node --test tests/pages-build.mjs
       - name: Check portfolio navigation
         run: node --test tests/pages-navigation.mjs
+      - name: Test portfolio navigation in Chrome
+        run: node --test tests/browser/works.mjs
 
       # 公開だけを再実行した場合も、ビルドした試行の名前を引き継ぎます。
       - name: Name Pages artifact
