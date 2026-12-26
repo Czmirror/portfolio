@@ -1,6 +1,7 @@
 // Portfolioから渡された作品情報を表示します。メディアの相対URLはデータの値をそのまま使用します。
 import React from 'react';
 import GameGallery from './GameGallery';
+import WorkLink from './WorkLink';
 import { LazyIframe } from '../hooks/useLazyIframe.jsx';
 
 const GameSection = ({
@@ -21,36 +22,52 @@ const GameSection = ({
                          story,
                          characters,
                          compact = false,
+                         number,
                          shortSummary,
                      }) => {
     const primaryDemo = demoLinks?.[0];
+    const subheading = compact ? "title is-4 card-subtitle extra-margin" : "is-sr-only";
 
     const gameDetails = (
-        <div className="store-card card">
-            {!compact && <h3 className="title is-3 has-text-centered card-title">{title}</h3>}
-            <div className="columns">
+        <div className={compact ? "store-card card" : "featured-game-content"}>
+            <div className={compact ? "columns" : "featured-game-layout"}>
+                {!compact && (
+                    <header>
+                        <p className="featured-games-label">
+                            <span aria-hidden="true">{String(number).padStart(2, '0')}</span>
+                            代表作
+                        </p>
+                        <h3 className="card-title">{title}</h3>
+                    </header>
+                )}
                 {/* 左カラム：メインメディアとサムネイル */}
-                <div className="column is-half">
+                <div className={compact ? "column is-half" : "featured-game-media"}>
                     <GameGallery title={title} imageSrc={imageSrc} screenshots={screenshots} />
                 </div>
                 {/* 右カラム：ゲーム概要 */}
-                <div className="column is-half">
+                <div className={compact ? "column is-half" : undefined}>
                     <div className="game-overview">
-                        <h4 className="title is-4 card-subtitle mt0">作品概要</h4>
+                        <h4 className={compact ? "title is-4 card-subtitle mt0" : "is-sr-only"}>作品概要</h4>
                         <p className="about-content" dangerouslySetInnerHTML={{ __html: about }}></p>
                         {platform && (
                             <>
-                                <h4 className="title is-4 card-subtitle extra-margin">対応プラットフォーム</h4>
+                                <h4 className={subheading}>対応プラットフォーム</h4>
                                 <p className="about-content game-platform" dangerouslySetInnerHTML={{ __html: platform }}></p>
                             </>
                         )}
                         {demoLinks && demoLinks.length > 0 && (
                             <>
-                                <h4 className="title is-4 card-subtitle extra-margin">デモ・関連リンク</h4>
+                                <h4 className={subheading}>デモ・関連リンク</h4>
                                 <ul>
                                     {demoLinks.map((link, index) => (
                                         <li key={link.url}>
-                                            <a href={link.url} className={index === 0 ? "store-link game-play-link" : "store-link"} target="_blank" rel="noopener noreferrer">{index === 0 ? `無料で遊ぶ：${link.text}` : link.text}</a>
+                                            {index === 0 && !compact ? (
+                                                <WorkLink link={link} title={title} />
+                                            ) : (
+                                                <a href={link.url} className={index === 0 ? "store-link game-play-link" : "store-link"} target="_blank" rel="noopener noreferrer">
+                                                    {index === 0 ? `無料で遊ぶ：${link.text}` : link.text}
+                                                </a>
+                                            )}
                                         </li>
                                     ))}
                                     {detailUrl && (
@@ -93,12 +110,21 @@ const GameSection = ({
                 </div>
             )}
             {musicNote && (
-                <div className="columns is-marginless">
-                    <div className="column">
+                <div className={compact ? "columns is-marginless" : undefined}>
+                    <div className={compact ? "column" : undefined}>
                         <div id={`${sectionId}-music`} className="music-panel">
-                            <p className="showcase-label">ゲームと音楽</p>
-                            <h4 className="title is-4 card-subtitle">BGMについて</h4>
-                            <p className="about-content is-size-7 mb-4">{musicNote}</p>
+                            {compact && <p className="showcase-label">ゲームと音楽</p>}
+                            <h4 className="title is-4 card-subtitle">
+                                {!compact && (
+                                    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                                        <path d="M9 18V5l12-2v13M9 9l12-2" />
+                                        <ellipse cx="6" cy="18" rx="3" ry="2.5" />
+                                        <ellipse cx="18" cy="16" rx="3" ry="2.5" />
+                                    </svg>
+                                )}
+                                BGMについて
+                            </h4>
+                            <p className={compact ? "about-content is-size-7 mb-4" : "about-content"}>{musicNote}</p>
                             {soundcloudEmbed && (
                                 <>
                                     <p className="has-text-weight-semibold mb-3">{soundcloudTitle}</p>
@@ -148,7 +174,7 @@ const GameSection = ({
     }
 
     return (
-        <section id={sectionId} className="section portfolio slide-in store-section" data-analytics-work={analyticsId}>
+        <section id={sectionId} className="section portfolio slide-in featured-game" data-analytics-work={analyticsId}>
             <div className="container">{gameDetails}</div>
         </section>
     );
