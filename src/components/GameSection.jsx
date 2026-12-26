@@ -1,6 +1,6 @@
 // Portfolioから渡された作品情報を表示します。メディアの相対URLはデータの値をそのまま使用します。
-import React, { useState } from 'react';
-import { LazyImage, LazyVideo } from '../hooks/useLazyLoad.jsx';
+import React from 'react';
+import GameGallery from './GameGallery';
 import { LazyIframe } from '../hooks/useLazyIframe.jsx';
 
 const GameSection = ({
@@ -23,10 +23,6 @@ const GameSection = ({
                          compact = false,
                          shortSummary,
                      }) => {
-    // 静止画で作品を紹介し、動画は既存のサムネイルから選べるようにします。
-    const [currentMedia, setCurrentMedia] = useState(
-        screenshots?.find(item => item.type === "image") ?? screenshots?.[0] ?? { type: "image", src: imageSrc }
-    );
     const primaryDemo = demoLinks?.[0];
 
     const gameDetails = (
@@ -35,60 +31,7 @@ const GameSection = ({
             <div className="columns">
                 {/* 左カラム：メインメディアとサムネイル */}
                 <div className="column is-half">
-                    <div className="main-media-container">
-                        {currentMedia.type === "video" ? (
-                            <LazyVideo
-                                key={currentMedia.src}
-                                src={currentMedia.src}
-                                controls
-                                disablePictureInPicture
-                                className="main-media"
-                            />
-                        ) : (
-                            <LazyImage
-                                key={currentMedia.src}
-                                src={currentMedia.src}
-                                alt={`${title}のメイン画像`}
-                                className="main-media"
-                            />
-                        )}
-                    </div>
-                    {screenshots && screenshots.length > 1 && (
-                        <div className="thumbnails">
-                            {screenshots.map((item, index) => (
-                                <div
-                                    key={index}
-                                    className={`thumbnail-wrapper ${currentMedia.src === item.src ? 'active' : ''}`}
-                                    onClick={() => setCurrentMedia(item)}
-                                    onKeyDown={(event) => {
-                                        if (event.key === 'Enter' || event.key === ' ') {
-                                            event.preventDefault();
-                                            setCurrentMedia(item);
-                                        }
-                                    }}
-                                    role="button"
-                                    tabIndex="0"
-                                    aria-label={`${title}の表示メディアを${index + 1}番目に切り替える`}
-                                >
-                                    {item.type === "video" ? (
-                                        <LazyVideo
-                                            src={item.src}
-                                            muted
-                                            disablePictureInPicture
-                                            className="thumbnail"
-                                            preload="metadata"
-                                        />
-                                    ) : (
-                                        <LazyImage
-                                            src={item.src}
-                                            alt={`${title}のサムネイル ${index + 1}`}
-                                            className="thumbnail"
-                                        />
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                    <GameGallery title={title} imageSrc={imageSrc} screenshots={screenshots} />
                 </div>
                 {/* 右カラム：ゲーム概要 */}
                 <div className="column is-half">

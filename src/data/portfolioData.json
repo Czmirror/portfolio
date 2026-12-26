@@ -27,10 +27,10 @@
         "imageSrc": "./assets/image/portfolio/rayser/game_visual.png",
         "screenshots": [
             { "type": "video", "src": "./assets/image/portfolio/rayser/teaser.mp4" },
-            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot1.png" },
-            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot2.png" },
-            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot5.png" },
-            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot7.png" }
+            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot1.png", "alt": "通信を受けながら大型艦に接近する自機" },
+            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot2.png", "alt": "大型艦の背後から攻撃する場面" },
+            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot5.png", "alt": "上空から見た自機と飛び交うレーザー" },
+            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot7.png", "alt": "機体を横から捉えたレーザー射撃" }
         ],
         "musicNote": "Steam公開版では、外部から提供いただいた楽曲を使用しています。"
     },
@@ -45,10 +45,10 @@
         "imageSrc": "./assets/image/portfolio/typegunner/screenshot1.png",
         "screenshots": [
             { "type": "video", "src": "./assets/image/portfolio/typegunner/movie.mp4" },
-            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot1.png" },
-            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot2.png" },
-            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot3.png" },
-            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot4.png" }
+            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot1.png", "alt": "指ごとに色分けされたキーボードでの練習" },
+            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot2.png", "alt": "登場人物と物語の導入シーン" },
+            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot3.png", "alt": "敵とドラム缶に表示された単語を打つ市街戦" },
+            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot4.png", "alt": "マリーと対峙するボス戦" }
         ],
         "musicNote": "Sunoを活用してゲーム用の楽曲を制作し、ゲーム内に組み込んでいます。"
     },
