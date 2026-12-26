@@ -12,7 +12,7 @@ export function getGallery(screenshots, imageSrc, selectedSrc) {
     current,
     number: index + 1,
     count: images.length,
-    previous: canBrowse ? images.at(index - 1) : null,
+    previous: canBrowse ? images[(index + images.length - 1) % images.length] : null,
     next: canBrowse ? images[(index + 1) % images.length] : null,
   };
 }
