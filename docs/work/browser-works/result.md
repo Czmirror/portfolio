@@ -16,3 +16,7 @@
 ## GitHub で見つけた不安定な挙動
 
 `ffd00e8` は [PR の検査](https://github.com/Czmirror/portfolio/actions/runs/52007009933)に成功したが、[ブランチへの送信時](https://github.com/Czmirror/portfolio/actions/runs/52007005308)はスマホ幅のページ切り替え中に Chrome が検査要求を破棄した。画面遷移を起こす操作の前に読み込み完了の通知を待ち受け、次の文書を検査するようにした。ページ内移動では引き続き、スクロール位置と見出し・本文の表示を確認する。
+
+対処後は [PR](https://github.com/Czmirror/portfolio/actions/runs/52007392966) と [作業ブランチ](https://github.com/Czmirror/portfolio/actions/runs/52007386524) の両方で成功した。手元でも両経路に 3 回成功したが、2 回目の終了時に Chrome の補助プロセスが出力先を保持し、後続処理が待たされた。テスト専用ブラウザを通常の終了手順で閉じ、実行元の出力先を継承しないようにした。ページのエラーは引き続き Chrome の通知から判定する。
+
+終了処理の修正後に 3 回連続で両経路を再実行し、失敗・スキップがなく、テスト専用プロファイルを使うプロセスが残っていないことを確認した。

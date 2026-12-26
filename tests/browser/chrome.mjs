@@ -17,11 +17,16 @@ export async function launchChrome(t) {
   // Apple Silicon 上で Node が Rosetta を使う場合も、Chrome はネイティブで実行する。
   const rosetta = process.platform === 'darwin' && process.arch === 'x64' && cpus()[0]?.model.startsWith('Apple');
   const child = spawn(rosetta ? '/usr/bin/arch' : binary, rosetta ? ['-arm64', binary, ...args] : args,
-    { stdio: ['ignore', 'ignore', 'inherit', 'pipe', 'pipe'] });
+    { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
   const closed = new Promise(resolve => child.once('close', resolve));
   t.after(async () => {
-    if (child.exitCode === null) child.kill();
+    // 補助プロセスも含めて正常終了させる。操作用のパイプ以外はテスト実行元から継承しない。
+    const fallback = setTimeout(() => child.kill(), 5000);
+    if (child.stdio[3]?.writable) {
+      child.stdio[3].write(JSON.stringify({ id: 0, method: 'Browser.close' }) + '\0');
+    }
     await closed;
+    clearTimeout(fallback);
     await rm(profile, { recursive: true, force: true, maxRetries: 3 });
   });
   await once(child, 'spawn');
