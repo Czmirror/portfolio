@@ -967,14 +967,17 @@ html:has(.gallery-dialog[open]) {
 /* Product Designの選択案に合わせ、Web紹介は枠を重ねず画像と文章で区切ります。 */
 #portfolio {
     --work-image-track: 62%;
-    --work-layout-gap: 3.5rem;
-    --work-row-gap: 1.75rem;
-    --work-title-size: 3.25rem;
-    --work-body-size: 1.25rem;
+    --work-layout-gap: clamp(2rem, 4vw, 3.5rem);
+    --work-row-gap: clamp(2rem, 3vw, 3rem);
+    --work-title-size: clamp(2.25rem, 4vw, 3.5rem);
+    --work-body-size: var(--hero-lead-size);
+    --work-summary-size: clamp(1.125rem, 1.6vw, 1.375rem);
+    --work-control-height: 2.75rem;
+    --work-space: clamp(1.25rem, 2vw, 2rem);
     --work-texture-opacity: 0.28;
     position: relative;
     isolation: isolate;
-    padding: 3.25rem 0 5rem;
+    padding: clamp(2rem, 4vw, 3.5rem) var(--page-gutter) 1.5rem;
     scroll-margin-top: var(--nav-height);
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
 }
@@ -991,13 +994,12 @@ html:has(.gallery-dialog[open]) {
 }
 
 #portfolio > .container {
-    width: calc(100% - 7rem);
-    max-width: 1374px;
+    max-width: none;
 }
 
-/* 見出しへ移動した後に100px戻るずれを防ぎ、作品欄は位置を動かさず表示します。 */
+/* 再読み込み時は :target の確定前にスクロール位置が復元されるため、作品欄は初めから動かしません。 */
 .js.motion-ok #portfolio.slide-in,
-.js.motion-ok .portfolio.slide-in:target {
+.js.motion-ok .portfolio.slide-in {
     transform: none;
     transition: opacity 0.6s ease-out;
 }
@@ -1013,17 +1015,54 @@ html:has(.gallery-dialog[open]) {
     color: var(--color-text-muted);
     font-size: var(--work-body-size);
     line-height: 1.8;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1.25rem;
 }
 
-#portfolio .work-directory {
-    justify-content: flex-start;
-    margin-bottom: 2rem;
+/* 両方とも同じページ内のリンクです。タブのような選択状態は持たせません。 */
+.work-directory {
+    display: flex;
+    align-items: center;
+    margin-bottom: var(--work-space);
 }
 
-#portfolio .work-directory a {
-    padding: 0.625rem 1rem;
-    font-size: var(--work-body-size);
+.work-directory a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    flex: 0 1 9rem;
+    min-height: var(--work-control-height);
+    padding: 0.625rem 0.75rem;
+    color: var(--color-text);
+    font-weight: 600;
+    border: 1px solid var(--color-border-highlight);
+    background: var(--color-surface-inset);
+}
+
+.work-directory svg {
+    flex-shrink: 0;
+    color: var(--color-accent);
+}
+
+.work-directory a:first-child {
+    border-radius: var(--control-radius) 0 0 var(--control-radius);
+}
+
+.work-directory a:last-child {
+    border-radius: 0 var(--control-radius) var(--control-radius) 0;
+    border-left: 0;
+}
+
+.work-directory a:is(:focus-visible, :active) {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+}
+
+.work-directory::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--color-border-highlight), var(--color-border));
 }
 
 .web-work-list {
@@ -1046,9 +1085,9 @@ html:has(.gallery-dialog[open]) {
 .web-work-media {
     aspect-ratio: 16 / 9;
     background-color: var(--color-page);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-border-highlight);
     border-radius: var(--surface-radius);
-    box-shadow: var(--shadow-panel);
+    box-shadow: var(--shadow-panel), 0 0 2.5rem var(--color-glow-cyan);
     overflow: hidden;
 }
 
@@ -1061,57 +1100,103 @@ html:has(.gallery-dialog[open]) {
 
 .web-work-overview {
     min-width: 0;
-    padding-top: 0.5rem;
+    align-self: center;
 }
 
 .web-work-category {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     color: var(--color-accent);
-    font-size: 1rem;
-    margin-bottom: 0.75rem;
+    font-size: var(--meta-size);
+    font-weight: 600;
+    letter-spacing: var(--showcase-label-spacing);
+    margin-bottom: 0.5rem;
+}
+
+.web-work-category span {
+    font-variant-numeric: tabular-nums;
+    border-right: 1px solid var(--color-border-highlight);
+    padding-right: 0.75rem;
 }
 
 .web-work-title {
-    font-size: calc(var(--work-title-size) + 0.25rem);
+    font-size: var(--work-title-size);
     font-weight: 700;
     line-height: 1.15;
     color: var(--color-text);
-    margin-bottom: 1rem;
+    margin-bottom: 0.75rem;
 }
 
 .web-work-summary {
     color: var(--color-text);
-    font-size: 1.5rem;
-    line-height: 1.7;
+    font-size: var(--work-summary-size);
+    line-height: 1.6;
     font-weight: 700;
-    margin-bottom: 1rem;
+    margin-bottom: 0.5rem;
 }
 
 .web-work-caption {
     color: var(--color-text-muted);
     font-size: var(--work-body-size);
     line-height: 1.8;
-    margin-bottom: 2rem;
+    margin-bottom: var(--work-space);
 }
 
 .work-primary-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 0.875rem 2rem;
-    min-width: min(100%, 14.5rem);
-    font-size: var(--work-body-size);
-    margin-bottom: 1.25rem;
+    gap: 1rem;
+    padding: 0.75rem 1.5rem;
+    min-height: var(--action-height);
+    margin-bottom: 0.5rem;
 }
 
 .web-work-details > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--work-control-height);
     width: fit-content;
-    color: var(--color-accent);
-    font-size: var(--work-body-size);
-    text-decoration: underline;
-    text-underline-offset: 0.3em;
+    color: var(--color-text-muted);
+    font-weight: 600;
     cursor: pointer;
 }
 
+.web-work-details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.web-work-details > summary::after {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    border: solid var(--color-accent);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+}
+
+.web-work-details[open] > summary::after {
+    transform: translateY(2px) rotate(225deg);
+}
+
+.web-work-details > summary:is(:active, :focus-visible) {
+    color: var(--color-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .work-directory a:hover {
+        background: var(--color-accent-soft);
+        color: var(--color-accent);
+    }
+
+    .web-work-details > summary:hover {
+        color: var(--color-accent);
+    }
+}
+
+.work-directory a:focus-visible,
 .work-primary-link:focus-visible,
 .web-work-details > summary:focus-visible {
     outline: 2px solid var(--color-accent);
@@ -1121,7 +1206,7 @@ html:has(.gallery-dialog[open]) {
 .web-work-details .case-format {
     font-size: 1rem;
     line-height: 1.8;
-    margin-top: 1.5rem;
+    margin-top: 0.5rem;
 }
 
 .web-work-details .case-format > div {
@@ -1136,32 +1221,29 @@ html:has(.gallery-dialog[open]) {
 @media (max-width: 1023px) {
     #portfolio {
         --work-image-track: 55%;
-        --work-layout-gap: 2rem;
-        --work-title-size: 2.5rem;
     }
 }
 
 @media (max-width: 768px) {
     #portfolio {
-        --work-title-size: 2rem;
-        --work-layout-gap: 1.5rem;
-        --work-row-gap: 2rem;
-        --work-body-size: 1rem;
+        --work-layout-gap: 1.25rem;
         --work-texture-opacity: 0.08;
-        padding-left: 1.5rem;
-        padding-right: 1.5rem;
     }
 
-    #portfolio > .container {
-        width: 100%;
+    .work-directory a {
+        flex: 1;
+    }
+
+    .work-directory::after {
+        display: none;
     }
 
     .web-work-layout {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .web-work-summary {
-        font-size: 1.125rem;
+    .work-primary-link {
+        width: 100%;
     }
 }
 
@@ -1210,36 +1292,6 @@ html:has(.gallery-dialog[open]) {
 #web-works,
 #game-works {
     scroll-margin-top: var(--work-anchor-offset);
-}
-
-.work-directory {
-    display: flex;
-    justify-content: center;
-    margin-bottom: 2rem;
-    border-bottom: 1px solid var(--color-border);
-}
-
-.work-directory a {
-    padding: 0.75rem 1.5rem;
-    color: var(--color-text-muted);
-    border-bottom: 2px solid transparent;
-    font-weight: 700;
-}
-
-.work-directory a + a {
-    border-left: 1px solid var(--color-border);
-}
-
-.work-directory a:hover,
-.work-directory a:focus-visible {
-    color: var(--color-accent);
-    border-bottom-color: var(--color-accent);
-    background: var(--color-accent-soft);
-}
-
-.work-directory a:focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 3px;
 }
 
 .collaboration-card,
@@ -1302,10 +1354,6 @@ html:has(.gallery-dialog[open]) {
     border: 0;
     border-radius: 3px;
     background-color: #ffffff;
-}
-
-#portfolio {
-    padding-bottom: 1.5rem;
 }
 
 #rayser {
