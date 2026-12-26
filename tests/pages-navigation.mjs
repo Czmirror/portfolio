@@ -29,19 +29,34 @@ async function renderSections() {
   }
 }
 
+// HTML では引用符の省略が可能。data-id や他の属性の値に含まれる文字列とは区別する。
+function attribute(tag, name) {
+  const attributes = tag.matchAll(/\s+([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g);
+  for (const [, key, doubleQuoted, singleQuoted, unquoted] of attributes) {
+    if (key.toLowerCase() === name) return doubleQuoted ?? singleQuoted ?? unquoted;
+  }
+}
+
 function links(html, base) {
-  return Array.from(html.matchAll(/<a\b[^>]*?\shref\s*=\s*(["'])(.*?)\1/gi),
-    match => new URL(match[2], base));
+  const result = [];
+  for (const [, tag, content] of html.matchAll(/(<a\s[^>]*>)([\s\S]*?)<\/a>/gi)) {
+    const href = attribute(tag, 'href');
+    if (href === undefined) continue;
+    result.push({ label: content.replace(/<[^>]+>/g, '').trim(), url: new URL(href, base) });
+  }
+  return result;
 }
 
 function ids(html) {
-  return Array.from(html.matchAll(/<[a-z][^>]*?\sid\s*=\s*(["'])(.*?)\1/gi), match => match[2]);
+  return Array.from(html.matchAll(/<[a-z][^>]*>/gi), ([tag]) => attribute(tag, 'id')).filter(Boolean);
 }
 
 function requireLinks(html, base, targets) {
-  const urls = links(html, base).map(url => url.href);
-  for (const target of targets) {
-    assert.ok(urls.includes(new URL(target, base).href), base.pathname + ' にリンクがありません: ' + target);
+  const anchors = links(html, base);
+  for (const [label, target] of Object.entries(targets)) {
+    const matches = anchors.filter(link => link.label === label);
+    assert.equal(matches.length, 1, base.pathname + ' のリンク「' + label + '」');
+    assert.equal(matches[0].url.href, new URL(target, base).href, '「' + label + '」の移動先');
   }
 }
 
@@ -50,22 +65,28 @@ const typegunner = readPage('games/typegunner/index.html');
 const sections = await renderSections();
 
 test('トップのメニューに主要な5項目がある', () => {
-  const menu = top.match(/<div\b[^>]*\sid=["']navbarMenu["'][^>]*>[\s\S]*?<\/nav>/i);
+  const menu = top.match(/<nav\b[^>]*\bnavbar\b[^>]*>[\s\S]*?<\/nav>/i);
   assert.ok(menu, 'ナビゲーションメニューがありません');
-  requireLinks(menu[0], home, ['#home', '#about', '#consultation', '#portfolio', '#contact']);
+  requireLinks(menu[0], home, {
+    'ホーム': '#home',
+    '自己紹介': '#about',
+    '相談できること': '#consultation',
+    '制作実績': '#portfolio',
+    'お問い合わせ': '#contact',
+  });
 });
 
 test('制作実績の案内から Web 作品とゲームを選べる', () => {
   const categories = sections.match(/<nav\b[^>]*\bwork-directory\b[^>]*>[\s\S]*?<\/nav>/i);
   assert.ok(categories, '作品カテゴリの案内がありません');
-  requireLinks(categories[0], home, ['#web-works', '#game-works']);
+  requireLinks(categories[0], home, { 'Web作品': '#web-works', 'ゲーム': '#game-works' });
 });
 
 test('TypeGunner の作品欄と詳細ページを往復できる', () => {
   const card = sections.match(/<section\b[^>]*\sid=["']game-2["'][^>]*>[\s\S]*?<\/section>/i);
   assert.ok(card, 'TypeGunner の作品欄がありません');
-  requireLinks(card[0], home, [detail.href]);
-  requireLinks(typegunner, detail, [home.href + '#game-2']);
+  requireLinks(card[0], home, { 'TypeGunnerの作品紹介ページ': detail.href });
+  requireLinks(typegunner, detail, { 'ゲーム制作実績に戻る': home.href + '#game-2' });
 });
 
 test('React の表示領域とトップへの各リンクの移動先がそれぞれ1つある', () => {
@@ -75,7 +96,7 @@ test('React の表示領域とトップへの各リンクの移動先がそれ�
     assert.ok(staticIds.includes(id), '表示領域 #' + id + ' が HTML にありません');
     assert.equal(targets.filter(value => value === id).length, 1, '表示領域 #' + id);
   }
-  for (const url of [...links(top + sections, home), ...links(typegunner, detail)]) {
+  for (const { url } of [...links(top + sections, home), ...links(typegunner, detail)]) {
     if (url.origin !== home.origin || url.pathname !== home.pathname || !url.hash) continue;
     const id = decodeURIComponent(url.hash.slice(1));
     assert.equal(targets.filter(value => value === id).length, 1, 'リンク先 ' + url.hash);
