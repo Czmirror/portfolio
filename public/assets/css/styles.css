@@ -1053,7 +1053,7 @@ html:has(.gallery-dialog[open]) {
     border-left: 0;
 }
 
-.work-directory a:is(:hover, :focus-visible, :active) {
+.work-directory a:is(:focus-visible, :active) {
     background: var(--color-accent-soft);
     color: var(--color-accent);
 }
@@ -1181,8 +1181,19 @@ html:has(.gallery-dialog[open]) {
     transform: translateY(2px) rotate(225deg);
 }
 
-.web-work-details > summary:is(:hover, :focus-visible) {
+.web-work-details > summary:is(:active, :focus-visible) {
     color: var(--color-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .work-directory a:hover {
+        background: var(--color-accent-soft);
+        color: var(--color-accent);
+    }
+
+    .web-work-details > summary:hover {
+        color: var(--color-accent);
+    }
 }
 
 .work-directory a:focus-visible,

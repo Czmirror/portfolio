@@ -44,18 +44,20 @@ function browserActions(send) {
   }
 
   // DOM に残っていても親要素が透明な場合や固定ヘッダーの裏にある場合は失敗させる。
-  async function expectSection(hash, heading) {
-    await until(hash + ' の表示', (hash, heading) => {
+  async function expectSection(hash, heading, body) {
+    await until(hash + ' の見出しと本文の表示', (hash, heading, body) => {
       const el = document.querySelector(heading);
       const nav = document.querySelector('.navbar');
-      if (location.hash !== hash || !nav || !el?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+      const visibility = { opacityProperty: true, visibilityProperty: true };
+      if (location.hash !== hash || !nav || !el?.checkVisibility(visibility)
+        || !document.querySelector(body)?.checkVisibility(visibility)) return false;
       const rect = el.getBoundingClientRect();
       const target = document.querySelector(hash);
       if (!target) return false;
       const offset = parseFloat(getComputedStyle(target).scrollMarginTop);
       return Math.abs(target.getBoundingClientRect().top - offset) <= 1
         && rect.top >= nav.getBoundingClientRect().bottom - 1 && rect.bottom <= innerHeight;
-    }, hash, heading);
+    }, hash, heading, body);
     assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash + ' が横にはみ出しています');
   }
   return { evaluate, until, click, expectSection };
@@ -72,11 +74,12 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
   });
   t.after(() => new Promise(resolve => site.httpServer.close(resolve)));
   const url = 'http://127.0.0.1:' + site.httpServer.address().port + '/portfolio/';
-  const send = await launchChrome(t);
+  const { send, pageErrors } = await launchChrome(t);
   const { evaluate, until, click, expectSection } = browserActions(send);
 
   for (const [width, height, mobile] of [[1360, 900, false], [390, 844, true]]) {
-    await t.test(width + 'px でメニューから作品を選び、詳細から戻って再読み込みする', async () => {
+    await t.test(width + 'px でメニューから作品を選び、詳細から戻って再読み込みする', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
       await send('Emulation.setEmulatedMedia', {
         features: [{ name: 'prefers-reduced-motion', value: mobile ? 'reduce' : 'no-preference' }],
@@ -92,27 +95,29 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       } else {
         await until('スクロール後のフォーカス', () => document.activeElement.id === 'portfolio');
       }
-      await expectSection('#portfolio', '.work-section-heading h2');
+      await expectSection('#portfolio', '.work-section-heading h2', '.work-section-heading p:last-child');
       await click('.work-directory a[href="#web-works"]');
-      await expectSection('#web-works', '.web-work-title');
+      await expectSection('#web-works', '.web-work-title', '.web-work-summary');
       await until('先頭の作品画像', () => document.querySelector('.web-work-media img')?.naturalWidth > 0);
       await click('.web-work-details summary');
-      await until('制作の詳細の展開', () => document.querySelector('.web-work-details[open] dl')?.checkVisibility());
+      await until('制作の詳細の展開', () => document.querySelector('.web-work-details[open] dl')
+        ?.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
       assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '制作の詳細が横にはみ出しています');
       await click('.web-work-details summary');
       await until('制作の詳細を閉じた状態', () => !document.querySelector('.web-work-details').open);
       await click('.work-directory a[href="#game-works"]');
-      await expectSection('#game-works', '#game-works');
+      await expectSection('#game-works', '#game-works', '.featured-games-label');
       await click('#game-2 a[href="./games/typegunner/"]');
       await until('TypeGunner の詳細', () => location.pathname === '/portfolio/games/typegunner/'
         && document.querySelector('main h1')?.textContent === 'TypeGunner');
       await click('main nav a[href="../../#game-2"]');
-      await expectSection('#game-2', '#game-2 .card-title');
+      const expectTypeGunner = () => expectSection('#game-2', '#game-2 .card-title', '#game-2 .game-overview .about-content');
+      await expectTypeGunner();
       const previous = await evaluate(() => performance.timeOrigin);
       await send('Page.reload');
       await until('再読み込み後の新しいページ', previous => performance.timeOrigin !== previous
         && document.readyState === 'complete', previous);
-      await expectSection('#game-2', '#game-2 .card-title');
+      await expectTypeGunner();
     });
   }
 });

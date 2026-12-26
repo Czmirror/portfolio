@@ -26,15 +26,24 @@ export async function launchChrome(t) {
   });
   await once(child, 'spawn');
 
-  // Chrome は応答と通知を NUL で区切って返す。分割受信しても要求番号で対応付ける。
+  // Chrome は応答と通知を NUL で区切って返す。ページのエラー通知には要求番号がない。
   const pending = new Map();
+  const pageErrors = [];
   let buffer = '';
   let id = 0;
   child.stdio[4].setEncoding('utf8').on('data', chunk => {
     const messages = (buffer + chunk).split('\0');
     buffer = messages.pop();
     for (const message of messages) {
-      const { id, result, error } = JSON.parse(message);
+      const { id, result, error, method, params } = JSON.parse(message);
+      // エラー本文や引数には利用者のデータが含まれ得るため、CI には種類と位置だけを残す。
+      if (method === 'Runtime.exceptionThrown') {
+        pageErrors.push('未処理の例外 (行 ' + (params.exceptionDetails.lineNumber + 1) + ')');
+      }
+      if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
+        const frame = params.stackTrace?.callFrames[0];
+        pageErrors.push(frame ? 'console.error (行 ' + (frame.lineNumber + 1) + ')' : 'console.error');
+      }
       const request = pending.get(id);
       if (!request) continue;
       pending.delete(id);
@@ -58,5 +67,7 @@ export async function launchChrome(t) {
   }
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-  return (method, params) => send(method, params, sessionId);
+  const command = (method, params) => send(method, params, sessionId);
+  await command('Runtime.enable');
+  return { send: command, pageErrors };
 }
