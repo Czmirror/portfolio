@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { preview } from 'vite';
+import games from '../../src/data/portfolioData.json' with { type: 'json' };
 import { launchChrome } from './chrome.mjs';
 
 function browserActions(send) {
@@ -122,6 +123,11 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
   const { send, pageErrors, navigate } = await launchChrome(t);
   const { evaluate, until, click, expectSection, checkGallery } = browserActions(send);
 
+  const media = games.find(game => game.id === 2).screenshots;
+  const movie = new URL(media.find(item => item.type === 'video').src, url);
+  const [first, second] = media.filter(item => item.type === 'image').map(item => new URL(item.src, url));
+  await send('Network.enable');
+
   for (const [width, height, mobile] of [[1360, 900, false], [390, 844, true]]) {
     await t.test(width + 'px でメニューから作品を選び、詳細から戻って再読み込みする', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
@@ -170,6 +176,60 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       await until('ゲーム一覧の準備', () => !!document.querySelector('#game-2 .game-gallery'));
       await checkGallery('#rayser');
       await checkGallery('#game-2');
+    });
+
+    await t.test(width + 'px で動画を必要な時だけ読み込み、画像の失敗から復帰する', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      // 前の画面から遅れて届いた動画の分割要求を混ぜない。
+      const pageUrl = url + '?media=' + width;
+      const movies = new Set();
+      function recordMovie(request) {
+        const path = new URL(request.url, url).pathname;
+        if (request.headers.referer === pageUrl && path.endsWith('.mp4')) movies.add(path);
+      }
+      site.httpServer.prependListener('request', recordMovie);
+      t.after(() => site.httpServer.off('request', recordMovie));
+      await send('Network.setCacheDisabled', { cacheDisabled: true });
+      t.after(() => send('Network.setCacheDisabled', { cacheDisabled: false }));
+      await navigate(() => send('Page.navigate', { url: pageUrl + '#game-2' }));
+      // 画像の先読みはアンカー移動中にも始まるため、先に作品の位置が確定するのを待つ。
+      await expectSection('#game-2', '#game-2 .card-title', '#game-2 .thumbnails');
+      await until('初期画像とサムネイル', (first, second) => {
+        const main = document.querySelector('#game-2 .main-media img.loaded');
+        return main?.src === first && [...document.querySelectorAll('#game-2 .thumbnails img.loaded')]
+          .some(img => img.src === second);
+      }, first.href, second.href);
+      assert.deepEqual([...movies], [], '静止画を見ている間は動画を要求しない');
+      const videoButton = '#game-2 .thumbnails button[aria-label="TypeGunnerの動画を表示"]';
+      await click(videoButton);
+      await until('動画ボタンの選択', selector => document.querySelector(selector)?.ariaPressed === 'true', videoButton);
+      await until('動画の読み込みと停止状態', src => {
+        const video = document.querySelector('#game-2 video');
+        return video?.currentSrc === src && video.readyState >= 1 && video.controls && video.paused && !video.autoplay;
+      }, movie.href);
+      assert.deepEqual([...movies], [movie.pathname]);
+
+      // 一覧に読み込んだサムネイルは残し、メイン画像の取得だけを失敗させる。
+      await send('Network.setBlockedURLs', { urls: [second.href] });
+      t.after(() => send('Network.setBlockedURLs', { urls: [] }));
+      await click('#game-2 .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
+      await until('画像エラーの表示', () =>
+        !!document.querySelector('#game-2 .main-media [role="status"]')?.checkVisibility());
+      assert.ok(await evaluate(() => !document.querySelector('#game-2 video')
+        && !document.querySelector('#game-2 .gallery-zoom')?.checkVisibility()), '失敗した画像は拡大できない');
+      await click('#game-2 .thumbnails > :nth-child(1 of .thumbnail-wrapper:has(img)) button');
+      await until('別の画像と拡大ボタンの復帰', src => {
+        const img = document.querySelector('#game-2 .main-media img');
+        return img?.src === src && img.naturalWidth > 0 && document.querySelector('#game-2 .gallery-zoom')?.checkVisibility();
+      }, first.href);
+      await click('#game-2 .gallery-zoom');
+      await click('#game-2 button[aria-label="次の画像"]');
+      await until('拡大中の画像エラー', () =>
+        !!document.querySelector('#game-2 dialog[open] [role="status"]')?.checkVisibility()
+        && !!document.querySelector('#game-2 .main-media [role="status"]'));
+      await click('#game-2 button[aria-label="閉じる"]');
+      await until('選択中のサムネイルへの復帰', () =>
+        document.activeElement.matches('#game-2 .thumbnails [aria-pressed="true"]'));
     });
   }
 });
