@@ -192,13 +192,17 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       await send('Network.setCacheDisabled', { cacheDisabled: true });
       t.after(() => send('Network.setCacheDisabled', { cacheDisabled: false }));
       await navigate(() => send('Page.navigate', { url: pageUrl + '#game-2' }));
+      // 画像の先読みはアンカー移動中にも始まるため、先に作品の位置が確定するのを待つ。
+      await expectSection('#game-2', '#game-2 .card-title', '#game-2 .thumbnails');
       await until('初期画像とサムネイル', (first, second) => {
         const main = document.querySelector('#game-2 .main-media img.loaded');
         return main?.src === first && [...document.querySelectorAll('#game-2 .thumbnails img.loaded')]
           .some(img => img.src === second);
       }, first.href, second.href);
       assert.deepEqual([...movies], [], '静止画を見ている間は動画を要求しない');
-      await click('#game-2 .thumbnails button[aria-label="TypeGunnerの動画を表示"]');
+      const videoButton = '#game-2 .thumbnails button[aria-label="TypeGunnerの動画を表示"]';
+      await click(videoButton);
+      await until('動画ボタンの選択', selector => document.querySelector(selector)?.ariaPressed === 'true', videoButton);
       await until('動画の読み込みと停止状態', src => {
         const video = document.querySelector('#game-2 video');
         return video?.currentSrc === src && video.readyState >= 1 && video.controls && video.paused && !video.autoplay;
