@@ -155,18 +155,22 @@ const GameSection = ({
     if (compact) {
         return (
             <article id={sectionId} className="other-game" data-analytics-work={analyticsId}>
-                <div className="other-game-row">
-                    <div>
-                        <h4>{title}</h4>
-                        <p>{shortSummary}</p>
-                    </div>
-                    {primaryDemo && (
-                        <a className="store-link" href={primaryDemo.url} target="_blank" rel="noopener noreferrer"
-                           aria-label={`${title}を遊ぶ`}>遊ぶ</a>
-                    )}
+                <img className="other-game-cover" src={imageSrc} loading="lazy" width="112" height="112" alt="" />
+                <div className="other-game-copy">
+                    <h4>{title}</h4>
+                    <p>{shortSummary}</p>
                 </div>
+                {primaryDemo && (
+                    <a className="other-game-play" href={primaryDemo.url} target="_blank" rel="noopener noreferrer"
+                       aria-label={`${title}を遊ぶ`}>
+                        遊ぶ
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M5 19 19 5M6 5h13v13" />
+                        </svg>
+                    </a>
+                )}
                 <details>
-                    <summary>{title}の詳細</summary>
+                    <summary><span><span className="is-sr-only">{title}の</span>作品詳細</span></summary>
                     {gameDetails}
                 </details>
             </article>

@@ -1,4 +1,4 @@
-// Pages 用ビルドを一時配信し、制作実績への移動と再読み込みを Chrome で確認する。
+// Pages 用ビルドを一時配信し、制作実績への移動と画像の操作を Chrome で確認する。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -60,7 +60,52 @@ function browserActions(send) {
     }, hash, heading, body);
     assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash + ' が横にはみ出しています');
   }
-  return { evaluate, until, click, expectSection };
+  async function press(key, windowsVirtualKeyCode) {
+    for (const type of ['keyDown', 'keyUp']) {
+      await send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode });
+    }
+  }
+
+  async function checkGallery(section) {
+    const root = section + ' .game-gallery';
+    await evaluate(root => document.querySelector(root).scrollIntoView({ block: 'center', behavior: 'instant' }), root);
+    // 動画の位置に依存せず、静止画のサムネイルを正解として拡大画像と照合する。
+    await until(section + ' のサムネイル', root => {
+      const images = document.querySelectorAll(root + ' .thumbnail-wrapper img');
+      return images.length >= 3 && [...images].every(img => img.naturalWidth > 0);
+    }, root);
+    const [first, second, third] = await evaluate(root =>
+      [...document.querySelectorAll(root + ' .thumbnail-wrapper img')].map(img => img.src), root);
+    const expectImage = (selector, src) => until(section + ' ' + selector, (selector, src) => {
+      const img = document.querySelector(selector);
+      return img?.src === src && img.naturalWidth > 0 && img.checkVisibility({ opacityProperty: true });
+    }, root + ' ' + selector, src);
+
+    await expectImage('.main-media img', first);
+    await click(root + ' .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
+    await expectImage('.main-media img', second);
+    await click(root + ' .gallery-zoom');
+    await expectImage('dialog[open] img', second);
+    await press('ArrowLeft', 37);
+    await expectImage('dialog[open] img', first);
+    await press('ArrowRight', 39);
+    await expectImage('dialog[open] img', second);
+    await click(root + ' button[aria-label="次の画像"]');
+    await expectImage('dialog[open] img', third);
+    await press('Escape', 27);
+    await until(section + ' の選択とフォーカスの復帰', (root, src) => {
+      const gallery = document.querySelector(root);
+      return !gallery.querySelector('dialog[open]') && document.activeElement === gallery.querySelector('.gallery-zoom')
+        && gallery.querySelector('.thumbnail-wrapper:has([aria-pressed="true"]) img')?.src === src;
+    }, root, third);
+    await expectImage('.main-media img', third);
+    await click(root + ' .gallery-zoom');
+    await expectImage('dialog[open] img', third);
+    await click(root + ' button[aria-label="閉じる"]');
+    await until(section + ' の閉じるボタンからの復帰', root =>
+      !document.querySelector(root + ' dialog[open]') && document.activeElement === document.querySelector(root + ' .gallery-zoom'), root);
+  }
+  return { evaluate, until, click, expectSection, checkGallery };
 }
 
 test('公開用の制作実績', { timeout: 120000 }, async t => {
@@ -75,7 +120,7 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
   t.after(() => new Promise(resolve => site.httpServer.close(resolve)));
   const url = 'http://127.0.0.1:' + site.httpServer.address().port + '/portfolio/';
   const { send, pageErrors, navigate } = await launchChrome(t);
-  const { evaluate, until, click, expectSection } = browserActions(send);
+  const { evaluate, until, click, expectSection, checkGallery } = browserActions(send);
 
   for (const [width, height, mobile] of [[1360, 900, false], [390, 844, true]]) {
     await t.test(width + 'px でメニューから作品を選び、詳細から戻って再読み込みする', async t => {
@@ -117,6 +162,14 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       await navigate(() => send('Page.reload'));
       assert.notEqual(await evaluate(() => performance.timeOrigin), previous, '再読み込み後の新しいページ');
       await expectTypeGunner();
+    });
+
+    await t.test(width + 'px で画像を選択・拡大し、閉じても選択と操作位置を保つ', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await navigate(() => send('Page.navigate', { url: url + '?gallery#game-works' }));
+      await until('ゲーム一覧の準備', () => !!document.querySelector('#game-2 .game-gallery'));
+      await checkGallery('#rayser');
+      await checkGallery('#game-2');
     });
   }
 });
