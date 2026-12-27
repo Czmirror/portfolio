@@ -25,6 +25,14 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
     select(event.key === 'ArrowLeft' ? previous.src : next.src);
   }
 
+  // 拡大中に移動した先の画像が壊れている場合は、拡大ボタンの代わりに選択中のサムネイルに戻します。
+  function restoreSelection(event) {
+    const gallery = event.currentTarget.closest('.game-gallery');
+    if (gallery.querySelector('.main-media [role="status"]')) {
+      gallery.querySelector('button[aria-pressed="true"]')?.focus();
+    }
+  }
+
   return (
     <div className="game-gallery">
       <div className="main-media-container">
@@ -56,8 +64,9 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
                 onClick={() => select(item.src)}>
                 {item.type === 'video' && (
                   <>
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                      <path d="M3 2v12l10-6z" />
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                      <path d="M10 7.5v9l7-4.5z" />
                     </svg>
                     動画
                   </>
@@ -67,8 +76,18 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
           ))}
         </div>
       )}
+      {items.length > 1 && (
+        <p className="gallery-caption">
+          {current.type === 'video' ? 'ゲームプレイ動画' : (
+            <>
+              <span>{number} / {count}</span>
+              {description}
+            </>
+          )}
+        </p>
+      )}
       {canZoom && (
-        <dialog className="gallery-dialog" ref={dialog} aria-label={`${title}の拡大画像`} onKeyDown={navigate}>
+        <dialog className="gallery-dialog" ref={dialog} aria-label={`${title}の拡大画像`} onKeyDown={navigate} onClose={restoreSelection}>
           <div className="gallery-toolbar">
             <strong>{title}</strong>
             <button type="button" onClick={() => dialog.current.close()} aria-label="閉じる">
