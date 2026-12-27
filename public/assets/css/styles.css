@@ -79,16 +79,18 @@
     pointer-events: none;
 }
 
-/* 大きなカードの左下だけに模様を残し、本文・作品画像の中央は静かに保ちます。 */
+/* カードと代表作の左側に模様を残し、本文・作品画像の中央は静かに保ちます。 */
 #portfolio > .container > .store-card,
 .portfolio .store-card,
+.featured-game,
 #contact {
     position: relative;
     isolation: isolate;
 }
 
 #portfolio > .container > .store-card::before,
-.portfolio .store-card::before {
+.portfolio .store-card::before,
+.featured-game::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -964,9 +966,9 @@ html:has(.gallery-dialog[open]) {
     margin-top: 1.5rem;
 }
 
-/* Product Designの選択案に合わせ、Web紹介は枠を重ねず画像と文章で区切ります。 */
-#portfolio {
-    --work-image-track: 62%;
+/* Web作品とゲームの代表作を、同じ余白と文字の強弱で区切ります。 */
+#portfolio,
+.featured-game {
     --work-layout-gap: clamp(2rem, 4vw, 3.5rem);
     --work-row-gap: clamp(2rem, 3vw, 3rem);
     --work-title-size: clamp(2.25rem, 4vw, 3.5rem);
@@ -974,12 +976,16 @@ html:has(.gallery-dialog[open]) {
     --work-summary-size: clamp(1.125rem, 1.6vw, 1.375rem);
     --work-control-height: 2.75rem;
     --work-space: clamp(1.25rem, 2vw, 2rem);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
+}
+
+#portfolio {
+    --work-image-track: 62%;
     --work-texture-opacity: 0.28;
     position: relative;
     isolation: isolate;
     padding: clamp(2rem, 4vw, 3.5rem) var(--page-gutter) 1.5rem;
     scroll-margin-top: var(--nav-height);
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif;
 }
 
 #portfolio::before {
@@ -993,7 +999,8 @@ html:has(.gallery-dialog[open]) {
     pointer-events: none;
 }
 
-#portfolio > .container {
+#portfolio > .container,
+.featured-game > .container {
     max-width: none;
 }
 
@@ -1103,7 +1110,8 @@ html:has(.gallery-dialog[open]) {
     align-self: center;
 }
 
-.web-work-category {
+.web-work-category,
+.featured-games-label {
     display: flex;
     align-items: center;
     gap: 0.75rem;
@@ -1114,13 +1122,15 @@ html:has(.gallery-dialog[open]) {
     margin-bottom: 0.5rem;
 }
 
-.web-work-category span {
+.web-work-category span,
+.featured-games-label span {
     font-variant-numeric: tabular-nums;
     border-right: 1px solid var(--color-border-highlight);
     padding-right: 0.75rem;
 }
 
-.web-work-title {
+.web-work-title,
+.featured-game .card-title {
     font-size: var(--work-title-size);
     font-weight: 700;
     line-height: 1.15;
@@ -1151,6 +1161,10 @@ html:has(.gallery-dialog[open]) {
     padding: 0.75rem 1.5rem;
     min-height: var(--action-height);
     margin-bottom: 0.5rem;
+}
+
+.work-primary-link svg {
+    flex: none;
 }
 
 .web-work-details > summary {
@@ -1278,8 +1292,20 @@ html:has(.gallery-dialog[open]) {
     width: auto;
 }
 
-.game-works-title {
-    margin-top: 2rem;
+.title.game-works-title {
+    display: flex;
+    align-items: center;
+    gap: var(--work-space);
+    margin: var(--work-row-gap) 0 0;
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    text-align: left;
+}
+
+.game-works-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--color-border);
 }
 
 .web-work-card[id],
@@ -1651,7 +1677,7 @@ html:has(.gallery-dialog[open]) {
 .button.hero-primary-action,
 .work-primary-link,
 .game-play-link,
-.game-platform a {
+.other-game .game-platform a {
     border-radius: var(--control-radius);
     background: linear-gradient(115deg, var(--color-accent), var(--color-action-end));
     color: var(--color-page);
@@ -1683,7 +1709,7 @@ html:has(.gallery-dialog[open]) {
     .button.hero-primary-action:hover,
     .work-primary-link:hover,
     .game-play-link:hover,
-    .game-platform a:hover {
+    .other-game .game-platform a:hover {
         background: var(--color-text);
         color: var(--color-page);
     }
@@ -1737,7 +1763,7 @@ html:has(.gallery-dialog[open]) {
 }
 
 .game-play-link,
-.game-platform a {
+.other-game .game-platform a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
@@ -1749,6 +1775,7 @@ html:has(.gallery-dialog[open]) {
     overflow-wrap: anywhere;
 }
 
+.featured-game .store-link:focus-visible,
 .game-play-link:focus-visible,
 .game-platform a:focus-visible {
     outline: 2px solid var(--color-accent);
@@ -2204,10 +2231,147 @@ html:has(.gallery-dialog[open]) {
     }
 }
 
-.featured-games-label {
+/* 代表作の画像は横幅の約半分を基準にし、説明が長くても上端をそろえます。 */
+.featured-game {
+    --game-media-width: 50%;
+    padding: 0 var(--page-gutter) var(--work-row-gap);
+}
+
+.featured-game::before {
+    mask-image: radial-gradient(ellipse 65% 50% at left center, black, transparent);
+}
+
+.featured-game-content {
+    padding-bottom: var(--work-row-gap);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.featured-game-layout {
+    display: grid;
+    gap: var(--work-space);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* 長い本文とサムネイルの両方を収められる幅で2列にします。 */
+@media (min-width: 960px) {
+    .featured-game-layout {
+        grid-template-columns: var(--game-media-width) minmax(0, 1fr);
+        grid-template-rows: auto 1fr;
+        gap: 0.75rem var(--work-layout-gap);
+    }
+
+    .featured-game-media {
+        grid-area: 1 / 1 / 3 / 2;
+    }
+}
+
+@media (min-width: 1200px) {
+    .featured-game {
+        --game-media-width: 54%;
+    }
+}
+
+.featured-game .card-title {
+    margin-bottom: 0;
+    text-wrap: balance;
+}
+
+/* 長い和文タイトルは見出しの幅に合わせ、作品名の途中での折り返しを避けます。 */
+#chikenrunv2 .featured-game-layout header {
+    container-type: inline-size;
+}
+
+#chikenrunv2 .card-title {
+    font-size: clamp(1.5rem, 8.5cqi, var(--work-title-size));
+}
+
+.featured-game .main-media {
+    max-height: none;
+    border-color: var(--color-border-highlight);
+    border-radius: var(--surface-radius);
+    box-shadow: var(--shadow-panel), 0 0 2.5rem var(--color-glow-cyan);
+}
+
+.featured-game .main-media-container:last-child {
+    margin-bottom: 0;
+}
+
+.featured-game .thumbnail-wrapper {
+    max-width: none;
+}
+
+.featured-game .about-content {
+    color: var(--color-text-muted);
+}
+
+.featured-game .game-platform {
     margin-top: 0.75rem;
+}
+
+.featured-game .game-overview ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.5rem;
+    margin-top: var(--work-space);
+}
+
+.featured-game .game-overview li:first-child {
+    width: 100%;
+}
+
+.featured-game .work-primary-link {
+    gap: 0.625rem;
+    padding-inline: clamp(0.75rem, 2vw, 1.5rem);
+    max-width: 100%;
+    line-height: 1.5;
+}
+
+.featured-game .store-link,
+.featured-game .game-platform a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--work-control-height);
     color: var(--color-accent);
-    text-align: center;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    text-decoration-color: var(--color-border-highlight);
+}
+
+.featured-game .game-platform a {
+    font-weight: 700;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .featured-game .store-link:hover,
+    .featured-game .game-platform a:hover {
+        color: var(--color-text);
+        text-decoration-color: currentColor;
+    }
+}
+
+.featured-game .music-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin-top: var(--work-space);
+    padding: 1rem 1.25rem;
+    background: var(--color-accent-soft);
+    border: none;
+    border-radius: var(--control-radius);
+    font-size: var(--meta-size);
+    line-height: 1.75;
+}
+
+.featured-game .music-panel .card-subtitle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    border: none;
+    padding: 0;
+    margin: 0;
 }
 
 .other-games .title,
