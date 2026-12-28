@@ -34,7 +34,7 @@ function GalleryThumbnail({ item, title, number, selected, select }) {
 // 掲載データの相対パスをそのまま使い、複数の静止画がある場合だけ拡大操作を提供します。
 export default function GameGallery({ title, imageSrc, screenshots }) {
   const [selectedSrc, select] = useState(null);
-  const [expanded, setExpanded] = useState(false);
+  const [zoomKey, setZoomKey] = useState(0);
   const dialog = useRef(null);
   const { items, images, current, number, count, previous, next } = getGallery(screenshots, imageSrc, selectedSrc);
   const canZoom = next && typeof HTMLDialogElement !== 'undefined'
@@ -51,7 +51,8 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
     // ポインターで押してもボタンにフォーカスしないブラウザで、閉じた後の戻り先を確保します。
     event.currentTarget.focus({ preventScroll: true });
     dialog.current.showModal();
-    setExpanded(true);
+    // 直前の close 通知より先に同じ画像を開き直しても、前の読込エラーを引き継ぎません。
+    setZoomKey(key => key + 1);
   }
 
   function navigate(event) {
@@ -64,7 +65,7 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
   // 拡大中に移動した先の画像が壊れている場合は、拡大ボタンの代わりに選択中のサムネイルに戻します。
   function restoreSelection(event) {
     if (event.currentTarget.open) return;
-    setExpanded(false);
+    setZoomKey(0);
     const gallery = event.currentTarget.closest('.game-gallery');
     if (gallery.querySelector('.main-media [role="status"]')) {
       gallery.querySelector('button[aria-pressed="true"]')?.focus();
@@ -115,7 +116,7 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
             </button>
           </div>
           {/* IntersectionObserver がない場合も、閉じている間に原寸画像を取得しません。 */}
-          {expanded && <LazyImage key={current.src} src={current.src} alt={description} />}
+          {zoomKey > 0 && <LazyImage key={`${zoomKey}:${current.src}`} src={current.src} alt={description} />}
           <div className="gallery-controls">
             <button type="button" onClick={() => select(previous.src)} aria-label="前の画像">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

@@ -481,18 +481,19 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     });
   }
 
-  for (const [density, mode, filename] of [
-    [2, '通常', 'preview-1-864.webp'],
-    [3, '通常', 'preview-1-1440.webp'],
-    [2, 'IntersectionObserver なし', 'preview-1-864.webp'],
-    [2, 'WebP 非対応', 'screenshot1.png'],
-    [2, '軽量版の通信失敗', 'screenshot1.png'],
+  for (const [width, density, mode, filename] of [
+    [390, 2, '通常', 'preview-1-864.webp'],
+    [1360, 2, '通常', 'preview-1-1440.webp'],
+    [390, 3, '通常', 'preview-1-1440.webp'],
+    [390, 2, 'IntersectionObserver なし', 'preview-1-864.webp'],
+    [390, 2, 'WebP 非対応', 'screenshot1.png'],
+    [390, 2, '軽量版の通信失敗', 'screenshot1.png'],
   ]) {
-    await t.test('RAYSER のメイン画像は 390px・' + density + ' 倍・' + mode + ' で ' + filename + ' を使う', async t => {
+    await t.test('RAYSER のメイン画像は ' + width + 'px・' + density + ' 倍・' + mode + ' で ' + filename + ' を使う', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
-      await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: density, mobile: true });
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: density, mobile: width < 768 });
       const directory = new URL('./assets/image/portfolio/rayser/', url);
-      const pageUrl = url + '?rayser=' + density + '-' + encodeURIComponent(mode);
+      const pageUrl = url + '?rayser=' + width + '-' + density + '-' + encodeURIComponent(mode);
       const requests = await trackRequests(t, pageUrl);
       if (mode === 'IntersectionObserver なし') {
         const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', {
@@ -513,6 +514,31 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       assert.deepEqual(frames, [directory.pathname + filename], '別サイズや動画を同時に取得しない');
     });
   }
+
+  await t.test('RAYSER の拡大だけ失敗しても、すぐ開き直すと元画像を再取得できる', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    const pageUrl = url + '?zoom-retry';
+    const original = new URL('./assets/image/portfolio/rayser/screenshot1.png', url);
+    const requests = await trackRequests(t, pageUrl);
+    await send('Network.setBlockedURLs', { urls: [original.href] });
+    t.after(() => send('Network.setBlockedURLs', { urls: [] }));
+    await navigate(() => send('Page.navigate', { url: pageUrl + '#rayser' }));
+    await until('メイン画像の読み込み', () => !!document.querySelector('#rayser .main-media img.loaded'));
+    await click('#rayser .gallery-zoom');
+    await until('拡大画面だけにエラーを表示', () => !!document.querySelector('#rayser dialog[open] [role="status"]')
+      && !!document.querySelector('#rayser .main-media img.loaded'));
+    await send('Network.setBlockedURLs', { urls: [] });
+    // close イベントを待たず同じ場面を開き直す順序を再現する。
+    await evaluate(() => {
+      document.querySelector('#rayser dialog button[aria-label="閉じる"]').click();
+      document.querySelector('#rayser .gallery-zoom').click();
+    });
+    await until('同じ場面を再取得して拡大', src =>
+      document.querySelector('#rayser dialog[open] img.loaded')?.currentSrc === src, original.href);
+    assert.ok(requests.has(original.pathname));
+    await press('Escape', 27);
+  });
 
   await t.test('RAYSER で軽量版と元画像が読めない場面から別の場面を選び直せる', async t => {
     t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
