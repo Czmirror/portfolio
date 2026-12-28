@@ -11,6 +11,7 @@ function browserActions(send) {
   async function evaluate(fn, ...args) {
     const { result, exceptionDetails } = await send('Runtime.evaluate', {
       expression: '(' + fn + ')(...' + JSON.stringify(args) + ')',
+      awaitPromise: true,
       returnByValue: true,
     });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
@@ -233,9 +234,17 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
       await setViewport();
       await navigate(() => send('Page.navigate', { url }));
-      const backgrounds = await evaluate(() => performance.getEntriesByType('resource')
-        .map(entry => new URL(entry.name).pathname.split('/').pop())
-        .filter(name => /^(hero-(rayser|typegunner)\.webp|(RAYSER|TypeGunner)_Library_3840x1240\.png)$/.test(name)));
+      const backgrounds = await evaluate(async () => {
+        // 検査のための画像読み込みと区別するため、ページが要求した URL を先に記録する。
+        const requests = performance.getEntriesByType('resource').map(entry => entry.name)
+          .filter(src => /\/(hero-(rayser|typegunner)\.webp|(RAYSER|TypeGunner)_Library_3840x1240\.png)$/.test(src));
+        for (const src of requests) {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+        }
+        return requests.map(src => new URL(src).pathname.split('/').pop());
+      });
       // 動きを減らす設定のスマホでは、切り替えない 2 枚目の背景を取得しない。
       assert.deepEqual(backgrounds.sort(), mobile ? ['hero-rayser.webp'] : ['hero-rayser.webp', 'hero-typegunner.webp']);
     });
@@ -480,8 +489,10 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       }
       await navigate(() => send('Page.navigate', { url: new URL(typegunner.detailUrl, url).href }));
       await evaluate(() => document.querySelector('.game-making').scrollIntoView({ behavior: 'instant' }));
-      await until('市街戦と練習画面の読み込み', () => ['.game-intro img', '.game-making img']
-        .every(selector => document.querySelector(selector)?.naturalWidth > 0));
+      await until('市街戦と練習画面の読み込み', () => ['.game-intro img', '.game-making img'].every(selector => {
+        const image = document.querySelector(selector);
+        return image?.complete && image.naturalWidth > 0;
+      }));
       const directory = new URL('./assets/image/portfolio/typegunner/', url).href;
       assert.deepEqual(await evaluate(() => Array.from(document.querySelectorAll('article picture img'), img => img.currentSrc)),
         [directory + street, directory + practice], '表示に使う画像');
