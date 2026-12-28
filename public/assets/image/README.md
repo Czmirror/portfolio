@@ -24,7 +24,7 @@ cwebp -metadata all -z 9 portfolio/typegunner/screenshot1.png -o portfolio/typeg
 
 ### トップページのギャラリー
 
-2026-12-28 に同じ条件で、掲載中のスクリーンショットから幅 320px のサムネイルを作った。作品ごとの `portfolio/` 配下のフォルダで、`screenshotN.png` に対して `thumb-N.webp` を使う。メイン表示と拡大には元の PNG を使う。
+2026-12-28 に同じ条件で、掲載中のスクリーンショットから幅 320px のサムネイルを作った。作品ごとの `portfolio/` 配下のフォルダで、`screenshotN.png` に対して `thumb-N.webp` を使う。拡大と TypeGunner のメイン表示には元の PNG を使う。
 
 | フォルダと番号 | 元画像の参照コミット | 元の寸法 | サムネイルの寸法 | サムネイルの合計バイト数 |
 | --- | --- | --- | --- | --- |
@@ -37,6 +37,20 @@ cwebp -metadata all -z 9 portfolio/typegunner/screenshot1.png -o portfolio/typeg
 for src in portfolio/rayser/screenshot[1257].png portfolio/typegunner/screenshot[1234].png; do
   number=${src##*screenshot}
   cwebp -quiet -metadata all -m 6 -sharp_yuv -q 86 -resize 320 0 "$src" -o "${src%/*}/thumb-${number%.png}.webp"
+done
+```
+
+### RAYSER のメイン画像
+
+2026-12-28 に上表と同じ RAYSER の PNG 4 枚から、通常表示用の WebP を 2 サイズずつ書き出した。幅 864px の 4 枚は合計 456,170 バイト、幅 1440px の 4 枚は合計 917,596 バイト。元画像は拡大時、WebP 非対応時、軽量版を取得できなかったときに使う。
+
+`portfolio/rayser/` で cwebp 1.2.2 を使い、XMP を引き継いでいる。ビルド時の変換は不要。
+
+```sh
+for number in 1 2 5 7; do
+  for width in 864 1440; do
+    cwebp -quiet -metadata all -m 6 -sharp_yuv -q 90 -resize "$width" 0 "screenshot$number.png" -o "preview-$number-$width.webp"
+  done
 done
 ```
 

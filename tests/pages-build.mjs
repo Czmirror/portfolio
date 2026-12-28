@@ -76,6 +76,23 @@ test('RAYSER と TypeGunner のギャラリー画像に、元の PNG より軽�
   }
 });
 
+test('RAYSER の各メイン画像に、元の PNG より軽い 2 サイズの WebP 候補がある', () => {
+  const game = games.find(item => item.title === 'RAYSER');
+  const directory = './assets/image/portfolio/rayser/';
+  for (const number of [1, 2, 5, 7]) {
+    const src = `${directory}screenshot${number}.png`;
+    const image = game?.screenshots?.find(item => item.type === 'image' && item.src === src);
+    const candidates = image?.previewSrcSet?.trim().split(/\s*,\s*/);
+    const expected = [864, 1440].map(width => `${directory}preview-${number}-${width}.webp ${width}w`);
+    assert.deepEqual(candidates, expected, src);
+    const pngBytes = statSync(checkFile(src)).size;
+    for (const candidate of candidates) {
+      const [url] = candidate.split(/\s+/);
+      assert.ok(statSync(checkFile(url)).size < pngBytes, url + ' が ' + src + ' 以上の容量です');
+    }
+  }
+});
+
 test('TypeGunner の各 picture が元の PNG と、それより軽い WebP 候補を参照する', () => {
   const html = readFileSync(checkFile('games/typegunner/index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
   const images = '/portfolio/assets/image/portfolio/typegunner/';

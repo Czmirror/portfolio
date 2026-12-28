@@ -125,16 +125,23 @@ function browserActions(send) {
     assert.deepEqual(thumbnails, images.map(thumbnailSrc), title + ' の一覧に指定の画像を掲載順で表示する');
     // 2 枚だけの作品では、2 枚目の次は先頭に戻る。
     const [first, second, third = first] = images;
-    const originals = () => items.filter(item => wasRequested(item.src)).map(item => item.src);
-    // 軽量版を用意していない場面だけは一覧でも元画像を使う。
-    const expected = (...selected) => images.filter(item => !item.thumbnailSrc || selected.includes(item)).map(item => item.src);
-    const expectImage = (selector, item) => until(title + ' ' + selector, (selector, src) => {
+    // この操作試験の PC・スマホ幅はともに等倍で、候補があれば小さい方を使う。
+    const previews = item => item.previewSrcSet?.split(/\s*,\s*/).map(entry => entry.split(' ')[0]) ?? [];
+    const mainSrc = item => previews(item)[0] ?? item.src;
+    const resources = items.flatMap(item => [item.src, ...previews(item)]);
+    function expectTransfers(selected, expanded = []) {
+      const expected = new Set([...selected.map(mainSrc), ...expanded.map(item => item.src)]);
+      for (const item of images) if (!item.thumbnailSrc) expected.add(item.src);
+      assert.deepEqual(new Set(resources.filter(wasRequested)), expected, title + ' の表示に必要な画像だけを取得する');
+    }
+    const expectImage = (selector, item, expected = item.src) => until(title + ' ' + selector, (selector, src, expected) => {
       const img = document.querySelector(selector);
-      return img?.getAttribute('src') === src && img.naturalWidth > 0 && img.checkVisibility({ opacityProperty: true });
-    }, root + ' ' + selector, item.src);
+      return img?.getAttribute('src') === src && img.currentSrc === new URL(expected, document.baseURI).href
+        && img.naturalWidth > 0 && img.checkVisibility({ opacityProperty: true });
+    }, root + ' ' + selector, item.src, expected);
 
-    await expectImage('.main-media img', first);
-    assert.deepEqual(originals(), expected(first), title + ' の選択前に不要な原寸画像や動画を要求しない');
+    await expectImage('.main-media img', first, mainSrc(first));
+    expectTransfers([first]);
     assert.ok(await evaluate(root => {
       const gallery = document.querySelector(root);
       const image = gallery.querySelector('.main-media').getBoundingClientRect();
@@ -142,10 +149,11 @@ function browserActions(send) {
       return zoom.top >= image.bottom - 1 && zoom.height >= 44 && zoom.width >= 44 && zoom.right <= image.right + 1;
     }, root), title + ' の拡大ボタンがゲーム画面に重ならず、画像の下に収まる');
     await click(root + ' .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
-    await expectImage('.main-media img', second);
-    assert.deepEqual(originals(), expected(first, second), title + ' で選択した原寸画像だけ追加で取得する');
+    await expectImage('.main-media img', second, mainSrc(second));
+    expectTransfers([first, second]);
     await click(root + ' .gallery-zoom');
     await expectImage('dialog[open] img', second);
+    expectTransfers([first, second], [second]);
     await press('ArrowLeft', 37);
     await expectImage('dialog[open] img', first);
     await press('ArrowRight', 39);
@@ -158,7 +166,7 @@ function browserActions(send) {
       return !gallery.querySelector('dialog[open]') && document.activeElement === gallery.querySelector('.gallery-zoom')
         && gallery.querySelector('.thumbnail-wrapper:has([aria-pressed="true"]) img')?.getAttribute('src') === src;
     }, root, thumbnailSrc(third));
-    await expectImage('.main-media img', third);
+    await expectImage('.main-media img', third, mainSrc(third));
     // ボタンのほか、プレビューの中央を直接クリックしても同じ画像を開ける。
     await click(root + ' .main-media-container');
     await expectImage('dialog[open] img', third);
@@ -340,7 +348,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       }), 'フッターの内容が画面内に収まる');
     });
 
-    await t.test(width + 'px で原寸画像は選択してから取得し、拡大を閉じても選択と操作位置を保つ', async t => {
+    await t.test(width + 'px で選択と拡大に必要な画像だけ取得し、閉じても選択と操作位置を保つ', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
       await setViewport();
       const pageUrl = url + '?gallery=' + width;
@@ -472,6 +480,84 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       }
     });
   }
+
+  for (const [width, density, mode, filename] of [
+    [390, 2, '通常', 'preview-1-864.webp'],
+    [1360, 2, '通常', 'preview-1-1440.webp'],
+    [390, 3, '通常', 'preview-1-1440.webp'],
+    [390, 2, 'IntersectionObserver なし', 'preview-1-864.webp'],
+    [390, 2, 'WebP 非対応', 'screenshot1.png'],
+    [390, 2, '軽量版の通信失敗', 'screenshot1.png'],
+  ]) {
+    await t.test('RAYSER のメイン画像は ' + width + 'px・' + density + ' 倍・' + mode + ' で ' + filename + ' を使う', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: density, mobile: width < 768 });
+      const directory = new URL('./assets/image/portfolio/rayser/', url);
+      const pageUrl = url + '?rayser=' + width + '-' + density + '-' + encodeURIComponent(mode);
+      const requests = await trackRequests(t, pageUrl);
+      if (mode === 'IntersectionObserver なし') {
+        const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', {
+          source: 'delete window.IntersectionObserver',
+        });
+        t.after(() => send('Page.removeScriptToEvaluateOnNewDocument', { identifier }));
+      } else if (mode === 'WebP 非対応') {
+        await send('Emulation.setDisabledImageTypes', { imageTypes: ['webp'] });
+        t.after(() => send('Emulation.setDisabledImageTypes', { imageTypes: [] }));
+      } else if (mode === '軽量版の通信失敗') {
+        await send('Network.setBlockedURLs', { urls: [directory.href + 'preview-1-864.webp'] });
+        t.after(() => send('Network.setBlockedURLs', { urls: [] }));
+      }
+      await navigate(() => send('Page.navigate', { url: pageUrl + '#rayser' }));
+      await until('最初の場面の読み込み', () => document.querySelector('#rayser .main-media img.loaded')?.naturalWidth > 0);
+      assert.equal(await evaluate(() => document.querySelector('#rayser .main-media img').currentSrc), directory.href + filename);
+      const frames = [...requests].filter(path => path.startsWith(directory.pathname) && !path.includes('/thumb-'));
+      assert.deepEqual(frames, [directory.pathname + filename], '別サイズや動画を同時に取得しない');
+    });
+  }
+
+  await t.test('RAYSER の拡大だけ失敗しても、すぐ開き直すと元画像を再取得できる', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    const pageUrl = url + '?zoom-retry';
+    const original = new URL('./assets/image/portfolio/rayser/screenshot1.png', url);
+    const requests = await trackRequests(t, pageUrl);
+    await send('Network.setBlockedURLs', { urls: [original.href] });
+    t.after(() => send('Network.setBlockedURLs', { urls: [] }));
+    await navigate(() => send('Page.navigate', { url: pageUrl + '#rayser' }));
+    await until('メイン画像の読み込み', () => !!document.querySelector('#rayser .main-media img.loaded'));
+    await click('#rayser .gallery-zoom');
+    await until('拡大画面だけにエラーを表示', () => !!document.querySelector('#rayser dialog[open] [role="status"]')
+      && !!document.querySelector('#rayser .main-media img.loaded'));
+    await send('Network.setBlockedURLs', { urls: [] });
+    // close イベントを待たず同じ場面を開き直す順序を再現する。
+    await evaluate(() => {
+      document.querySelector('#rayser dialog button[aria-label="閉じる"]').click();
+      document.querySelector('#rayser .gallery-zoom').click();
+    });
+    await until('同じ場面を再取得して拡大', src =>
+      document.querySelector('#rayser dialog[open] img.loaded')?.currentSrc === src, original.href);
+    assert.ok(requests.has(original.pathname));
+    await press('Escape', 27);
+  });
+
+  await t.test('RAYSER で軽量版と元画像が読めない場面から別の場面を選び直せる', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    const directory = new URL('./assets/image/portfolio/rayser/', url).href;
+    await send('Network.setCacheDisabled', { cacheDisabled: true });
+    t.after(() => send('Network.setCacheDisabled', { cacheDisabled: false }));
+    await send('Network.setBlockedURLs', { urls: [directory + 'preview-1-*.webp', directory + 'screenshot1.png'] });
+    t.after(() => send('Network.setBlockedURLs', { urls: [] }));
+    await navigate(() => send('Page.navigate', { url: url + '?rayser-error#rayser' }));
+    await until('読込エラーと切り替えボタン', () =>
+      document.querySelector('#rayser .main-media [role="status"]')?.checkVisibility()
+      && document.querySelectorAll('#rayser .thumbnail-wrapper img.loaded').length === 4);
+    assert.ok(await evaluate(() => !document.querySelector('#rayser .gallery-zoom')?.checkVisibility()));
+    await click('#rayser .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
+    await until('次の場面の軽量版と拡大操作の復帰', src =>
+      document.querySelector('#rayser .main-media img.loaded')?.currentSrc === src
+      && document.querySelector('#rayser .gallery-zoom')?.checkVisibility(), directory + 'preview-2-864.webp');
+  });
 
   for (const [width, height] of [[1360, 900], [390, 844], [320, 568]]) {
     await t.test(width + 'px で TypeGunner を直接開くとスクロールせずにプレイ先を選べる', async t => {
