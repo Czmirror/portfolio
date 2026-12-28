@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
+import games from '../src/data/portfolioData.json' with { type: 'json' };
 
 const home = new URL('https://czmirror.github.io/portfolio/');
 const detail = new URL('games/typegunner/', home);
@@ -62,6 +63,7 @@ function requireLinks(html, base, targets) {
 
 const top = readPage('index.html');
 const typegunner = readPage('games/typegunner/index.html');
+const typegunnerData = games.find(game => game.title === 'TypeGunner');
 const sections = await renderSections();
 
 test('スマホのメニューボタンが主要な5項目のある表示領域を指す', () => {
@@ -95,6 +97,29 @@ test('TypeGunner の作品欄と詳細ページを往復できる', () => {
   assert.ok(card, 'TypeGunner の作品欄がありません');
   requireLinks(card[0], home, { 'TypeGunnerの作品紹介ページ': detail.href });
   requireLinks(typegunner, detail, { 'ゲーム制作実績に戻る': home.href + '#game-2' });
+});
+
+test('TypeGunner の静的な本文に作品欄と同じプレイ先と計測用の作品 ID がある', () => {
+  const main = typegunner.match(/(<main\b[^>]*>)([\s\S]*?)<\/main>/i);
+  assert.ok(main, 'TypeGunner の本文がありません');
+  assert.equal(attribute(main[1], 'data-analytics-work'), 'game-' + typegunnerData.id, '計測用の作品 ID');
+  const playUrl = typegunnerData.demoLinks[0].url;
+  assert.ok(links(main[2], detail).some(({ label, url }) => label && url.href === playUrl),
+    '本文にプレイ先へのリンクがありません');
+});
+
+test('TypeGunner の検索・共有用 URL と共有画像が公開先を指す', () => {
+  const head = typegunner.match(/<head\b[^>]*>[\s\S]*?<\/head>/i);
+  assert.ok(head, 'TypeGunner の head がありません');
+  const canonical = (head[0].match(/<link\b[^>]*>/gi) ?? [])
+    .filter(tag => attribute(tag, 'rel') === 'canonical');
+  const meta = head[0].match(/<meta\b[^>]*>/gi) ?? [];
+  const og = property => meta
+    .filter(tag => attribute(tag, 'property') === property)
+    .map(tag => attribute(tag, 'content'));
+  assert.deepEqual(canonical.map(tag => attribute(tag, 'href')), [detail.href], 'canonical');
+  assert.deepEqual(og('og:url'), [detail.href], 'og:url');
+  assert.deepEqual(og('og:image'), [new URL(typegunnerData.imageSrc, home).href], 'og:image');
 });
 
 test('React の表示領域とトップへの各リンクの移動先がそれぞれ1つある', () => {

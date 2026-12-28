@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>作品紹介の配置案</title>
+<style>
+    body { margin: 24px; font: 16px/1.6 system-ui, sans-serif; background: white; color: black; }
+    main, section, header { display: flex; gap: 16px; }
+    header { justify-content: space-between; align-items: center; }
+    article, aside { border: 2px solid; padding: 16px; }
+    article { flex: 1; }
+    aside { width: 230px; }
+    section { margin-block: 16px; }
+    div, span { border: 1px solid; padding: 12px; text-align: center; }
+    div { flex: 1; display: grid; place-items: center; }
+    aside div { margin-block: 16px; }
+    p { margin: 8px 0; }
+</style>
+<main>
+    <article>
+        <header>① ロゴ <span>ゲーム制作実績に戻る</span></header>
+        <section>
+            <div><strong>② 作品名と基本操作</strong><p>敵に表示された単語を打つ</p>
+                <span>③ 無料で遊ぶ</span>必要な機器</div>
+            <div>② ゲーム画面</div>
+        </section>
+        <strong>④ ゲームモード</strong>
+        <section>
+            <div>ストーリー</div><div>早撃ち</div><div>タイピング練習</div><div>スコアアタック</div>
+        </section>
+        <section>
+            <div>⑤ 練習画面</div>
+            <div>制作の経緯・公開後の改善<p>制作記事へ</p></div>
+        </section>
+        <p>画像の読込中は枠を確保し、失敗時は代替文を表示。本文とリンクは常に表示。</p>
+    </article>
+    <aside>
+        <header>① ロゴ　実績へ</header>
+        <strong>② 作品名と基本操作</strong>
+        <div>ゲーム画面</div>
+        <div>③ 無料で遊ぶ<br>必要な機器</div>
+        <strong>④ ゲームモード</strong>
+        <div>ストーリー</div>
+        <div>早撃ちなど残る3件</div>
+        <div>⑤ 制作の経緯<br>練習画面・制作記事</div>
+    </aside>
+</main>
+</html>
