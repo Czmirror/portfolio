@@ -27,10 +27,10 @@
         "imageSrc": "./assets/image/portfolio/rayser/game_visual.png",
         "screenshots": [
             { "type": "video", "src": "./assets/image/portfolio/rayser/teaser.mp4" },
-            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot1.png", "thumbnailSrc": "./assets/image/portfolio/rayser/thumb-1.webp", "alt": "通信を受けながら大型艦に接近する自機" },
-            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot2.png", "thumbnailSrc": "./assets/image/portfolio/rayser/thumb-2.webp", "alt": "大型艦の背後から攻撃する場面" },
-            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot5.png", "thumbnailSrc": "./assets/image/portfolio/rayser/thumb-5.webp", "alt": "上空から見た自機と飛び交うレーザー" },
-            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot7.png", "thumbnailSrc": "./assets/image/portfolio/rayser/thumb-7.webp", "alt": "機体を横から捉えたレーザー射撃" }
+            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot1.png", "thumbnailSrc": "./assets/image/portfolio/rayser/thumb-1.webp", "previewSrcSet": "./assets/image/portfolio/rayser/preview-1-864.webp 864w, ./assets/image/portfolio/rayser/preview-1-1440.webp 1440w", "alt": "通信を受けながら大型艦に接近する自機" },
+            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot2.png", "thumbnailSrc": "./assets/image/portfolio/rayser/thumb-2.webp", "previewSrcSet": "./assets/image/portfolio/rayser/preview-2-864.webp 864w, ./assets/image/portfolio/rayser/preview-2-1440.webp 1440w", "alt": "大型艦の背後から攻撃する場面" },
+            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot5.png", "thumbnailSrc": "./assets/image/portfolio/rayser/thumb-5.webp", "previewSrcSet": "./assets/image/portfolio/rayser/preview-5-864.webp 864w, ./assets/image/portfolio/rayser/preview-5-1440.webp 1440w", "alt": "上空から見た自機と飛び交うレーザー" },
+            { "type": "image", "src": "./assets/image/portfolio/rayser/screenshot7.png", "thumbnailSrc": "./assets/image/portfolio/rayser/thumb-7.webp", "previewSrcSet": "./assets/image/portfolio/rayser/preview-7-864.webp 864w, ./assets/image/portfolio/rayser/preview-7-1440.webp 1440w", "alt": "機体を横から捉えたレーザー射撃" }
         ],
         "musicNote": "Steam公開版では、外部から提供いただいた楽曲を使用しています。"
     },
