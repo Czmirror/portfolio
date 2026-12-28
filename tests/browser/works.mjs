@@ -206,6 +206,13 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
   const { send, pageErrors, navigate } = await launchChrome(t);
   const { evaluate, until, click, press, expectSection, checkHeader, checkGallery, checkSingleImage } = browserActions(send);
 
+  const galleries = games.map(game => ({
+    title: game.title,
+    root: '#' + (game.sectionId || 'game-' + game.id) + ' .game-gallery',
+    items: game.screenshots ?? [],
+    images: (game.screenshots ?? []).filter(item => item.type === 'image'),
+  })).filter(gallery => gallery.images.length > 1);
+  assert.ok(galleries.length > 0, '複数の静止画を掲載する作品がありません');
   const media = games.find(game => game.id === 2).screenshots;
   const movie = new URL(media.find(item => item.type === 'video').src, url);
   const [first, second] = media.filter(item => item.type === 'image').map(item => new URL(item.src, url));
@@ -381,17 +388,19 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       t.after(() => send('Page.removeScriptToEvaluateOnNewDocument', { identifier }));
       await navigate(() => send('Page.navigate', { url: url + '?no-dialog#game-works' }));
       await until('ゲーム一覧の準備', () => !!document.querySelector('#game-2 .game-gallery'));
-      for (const game of games) {
-        const [initial, target] = (game.screenshots ?? []).filter(item => item.type === 'image');
-        if (!target) continue;
-        const root = '#' + (game.sectionId || 'game-' + game.id) + ' .game-gallery';
+      for (const { title, root, images } of galleries) {
+        const [initial, target] = images;
         await evaluate(root => document.querySelector(root).scrollIntoView({ block: 'center', behavior: 'instant' }), root);
-        await until(game.title + ' の初期画像', (root, src) =>
-          document.querySelector(root + ' .main-media img.loaded')?.getAttribute('src') === src, root, initial.src);
+        // 各画像の遅延読み込みは独立しているので、メイン画像だけでは選ぶ順番が確定しない。
+        await until(title + ' の初期画像とサムネイル', (root, src, count) => {
+          const gallery = document.querySelector(root);
+          return gallery.querySelector('.main-media img.loaded')?.getAttribute('src') === src
+            && gallery.querySelectorAll('.thumbnail-wrapper img.loaded').length === count;
+        }, root, initial.src, images.length);
         assert.ok(await evaluate(root => !document.querySelector(root).querySelector('.gallery-zoom, dialog'), root),
-          game.title + ' に使用できない拡大操作が残っています');
+          title + ' に使用できない拡大操作が残っています');
         await click(root + ' .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
-        await until(game.title + ' の選択画像と説明', (root, target) => {
+        await until(title + ' の選択画像と説明', (root, target) => {
           const gallery = document.querySelector(root);
           const img = gallery.querySelector('.main-media img');
           const selected = gallery.querySelectorAll('.thumbnails button[aria-pressed="true"]');
@@ -409,20 +418,20 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
     await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 720, deviceScaleFactor: 1, mobile: true });
     await navigate(() => send('Page.navigate', { url: url + '?narrow#game-2' }));
-    const root = '#game-2 .game-gallery';
-    await until('TypeGunner の画像選択', root => !!document.querySelector(root + ' .thumbnails'), root);
-    // クリック位置までのページスクロールを除き、ギャラリー内での縦位置を比較する。
-    const offset = () => evaluate(root => {
-      const gallery = document.querySelector(root);
-      return gallery.querySelector('.thumbnails').getBoundingClientRect().top - gallery.getBoundingClientRect().top;
-    }, root);
-    const initial = await offset();
-    const items = media.length;
-    for (let i = 1; i <= items; i++) {
-      const button = root + ' .thumbnail-wrapper:nth-child(' + i + ') button';
-      await click(button);
-      await until('項目 ' + i + ' の選択', selector => document.querySelector(selector).ariaPressed === 'true', button);
-      assert.ok(Math.abs(await offset() - initial) <= 1, '項目 ' + i + ' でサムネイルが動きました');
+    for (const { title, root, items } of galleries) {
+      await until(title + ' の画像選択', root => !!document.querySelector(root + ' .thumbnails'), root);
+      // ページのスクロール量を除き、ギャラリー内での縦位置を比較する。
+      const offset = () => evaluate(root => {
+        const gallery = document.querySelector(root);
+        return gallery.querySelector('.thumbnails').getBoundingClientRect().top - gallery.getBoundingClientRect().top;
+      }, root);
+      const initial = await offset();
+      for (let i = 1; i <= items.length; i++) {
+        const button = root + ' .thumbnail-wrapper:nth-child(' + i + ') button';
+        await click(button);
+        await until(title + ' 項目 ' + i + ' の選択', selector => document.querySelector(selector).ariaPressed === 'true', button);
+        assert.ok(Math.abs(await offset() - initial) <= 1, title + ' 項目 ' + i + ' でサムネイルが動きました');
+      }
     }
     assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320px で横にはみ出しています');
   });
