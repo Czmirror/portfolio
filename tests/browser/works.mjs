@@ -241,10 +241,11 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
   await send('Network.enable');
 
   async function trackRequests(t, pageUrl) {
-    const paths = new Set();
+    // 同じ画像の二重取得も検出できるよう、要求を順に残す。
+    const paths = [];
     function record(request) {
       // 前の画面から遅れて届いた動画の分割要求を混ぜない。
-      if (request.headers.referer === pageUrl) paths.add(new URL(request.url, url).pathname);
+      if (request.headers.referer === pageUrl) paths.push(new URL(request.url, url).pathname);
     }
     site.httpServer.prependListener('request', record);
     t.after(() => site.httpServer.off('request', record));
@@ -357,7 +358,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       const requests = await trackRequests(t, pageUrl);
       await navigate(() => send('Page.navigate', { url: pageUrl + '#game-works' }));
       await until('ゲーム一覧の準備', () => !!document.querySelector('#game-2 .game-gallery'));
-      const wasRequested = src => requests.has(new URL(src, url).pathname);
+      const wasRequested = src => requests.includes(new URL(src, url).pathname);
       for (const gallery of galleries) await checkGallery(gallery, wasRequested);
     });
 
@@ -375,11 +376,11 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
         return number?.textContent === '2' && number.checkVisibility()
           && number.closest('.thumbnail-wrapper').querySelector('button').ariaLabel === alt;
       }, stills[1].alt);
-      assert.ok(secondSources.every(src => !requests.has(src.pathname)), 'サムネイルの代わりにメイン画像を先読みしない');
+      assert.ok(secondSources.every(src => !requests.includes(src.pathname)), 'サムネイルの代わりにメイン画像を先読みしない');
       await click('#game-2 .thumbnail-wrapper:has(.thumbnail-number) button');
       await until('番号で選んだ軽量版', src => document.querySelector('#game-2 .main-media img.loaded')?.currentSrc === src,
         secondSources[0].href);
-      assert.ok(secondSources.slice(1).every(src => !requests.has(src.pathname)), '別サイズや元画像は取得しない');
+      assert.ok(secondSources.slice(1).every(src => !requests.includes(src.pathname)), '別サイズや元画像は取得しない');
     });
 
     await t.test(width + 'px で動画の取得時期と、画像・動画の読込失敗からの復帰を確認する', async t => {
@@ -387,7 +388,8 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       await setViewport();
       const pageUrl = url + '?media=' + width;
       const requests = await trackRequests(t, pageUrl);
-      const movies = () => [...requests].filter(path => path.endsWith('.mp4'));
+      // 動画は分割取得されるため、同一ファイルへの要求をまとめる。
+      const movies = () => [...new Set(requests.filter(path => path.endsWith('.mp4')))];
       await navigate(() => send('Page.navigate', { url: pageUrl + '#game-2' }));
       // 画像の先読みはアンカー移動中にも始まるため、先に作品の位置が確定するのを待つ。
       await expectSection('#game-2', '#game-2 .card-title', '#game-2 .thumbnails');
@@ -531,8 +533,8 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
         await until(filename, src => document.querySelector('#game-2 .main-media img.loaded')?.currentSrc === src,
           typegunnerImages.href + filename);
         expected.push(typegunnerImages.pathname + filename);
-        const frames = [...requests].filter(path => path.startsWith(typegunnerImages.pathname) && !path.includes('/thumb-'));
-        assert.deepEqual(frames, expected, '別の場面やサイズ、動画を同時に取得しない');
+        const frames = requests.filter(path => path.startsWith(typegunnerImages.pathname) && !path.includes('/thumb-'));
+        assert.deepEqual(frames, expected, '選んだ場面の画像を 1 回だけ取得し、別サイズや動画を先読みしない');
       }
     });
   }
@@ -566,7 +568,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       await navigate(() => send('Page.navigate', { url: pageUrl + '#rayser' }));
       await until('最初の場面の読み込み', () => document.querySelector('#rayser .main-media img.loaded')?.naturalWidth > 0);
       assert.equal(await evaluate(() => document.querySelector('#rayser .main-media img').currentSrc), directory.href + filename);
-      const frames = [...requests].filter(path => path.startsWith(directory.pathname) && !path.includes('/thumb-'));
+      const frames = requests.filter(path => path.startsWith(directory.pathname) && !path.includes('/thumb-'));
       assert.deepEqual(frames, [directory.pathname + filename], '別サイズや動画を同時に取得しない');
     });
   }
@@ -592,7 +594,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     });
     await until('同じ場面を再取得して拡大', src =>
       document.querySelector('#rayser dialog[open] img.loaded')?.currentSrc === src, original.href);
-    assert.ok(requests.has(original.pathname));
+    assert.ok(requests.includes(original.pathname));
     await press('Escape', 27);
   });
 
