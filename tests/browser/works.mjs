@@ -104,7 +104,7 @@ function browserActions(send) {
     await evaluate(() => document.querySelector('#about').scrollIntoView({ behavior: 'instant' }));
     assert.ok(await evaluate(() => scrollY > 0));
     await press('Enter', 13);
-    await until('ホームへの復帰', () => location.hash === '#home' && scrollY <= 1);
+    assert.ok(await evaluate(() => location.hash === '#home' && scrollY <= 1), 'Enter で直ちに先頭へ戻る');
     await expectFocus('#home');
     await press('Tab', 9);
     await expectFocus('#home .hero-primary-action');

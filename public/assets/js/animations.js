@@ -81,7 +81,10 @@ document.addEventListener('DOMContentLoaded', function () {
     navbarBurgers.forEach(burger => {
         const navbar = burger.closest('.navbar');
         const isOpen = () => burger.getAttribute('aria-expanded') === 'true';
-        burger.addEventListener('click', () => setMenuOpen(burger, !isOpen()));
+        burger.addEventListener('click', () => {
+            stopNavigationScroll();
+            setMenuOpen(burger, !isOpen());
+        });
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && isOpen()) {
                 setMenuOpen(burger, false);
@@ -115,14 +118,20 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!target.hasAttribute('tabindex')) {
                 target.setAttribute('tabindex', '-1');
             }
-            // キーボードではスクロール中に Tab を押しても移動先の続きから操作できるようにする。
-            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            if (reduceMotion || event.detail === 0) target.focus({ preventScroll: true });
-            if (reduceMotion) return;
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                target.focus({ preventScroll: true });
+                return;
+            }
 
             event.preventDefault();
             if (window.location.hash !== hash) {
                 window.history.pushState(null, '', hash);
+            }
+            // キーボードなどでの起動は次のキーで移動が中断されないよう、表示と操作位置を一緒に移す。
+            if (event.detail === 0) {
+                target.scrollIntoView({ behavior: 'instant' });
+                target.focus({ preventScroll: true });
+                return;
             }
             scrollToSection(target);
         });
