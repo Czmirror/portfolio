@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { preview } from 'vite';
 import games from '../../src/data/portfolioData.json' with { type: 'json' };
+import news from '../../src/data/whats_new.json' with { type: 'json' };
 import { launchChrome } from './chrome.mjs';
 
 function browserActions(send) {
@@ -213,7 +214,8 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     images: (game.screenshots ?? []).filter(item => item.type === 'image'),
   })).filter(gallery => gallery.images.length > 1);
   assert.ok(galleries.length > 0, '複数の静止画を掲載する作品がありません');
-  const media = games.find(game => game.id === 2).screenshots;
+  const typegunner = games.find(game => game.id === 2);
+  const media = typegunner.screenshots;
   const movie = new URL(media.find(item => item.type === 'video').src, url);
   const [first, second] = media.filter(item => item.type === 'image').map(item => new URL(item.src, url));
   await send('Network.enable');
@@ -413,6 +415,48 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       }
     });
   }
+
+  for (const [width, height] of [[1360, 900], [390, 844], [320, 568]]) {
+    await t.test(width + 'px で TypeGunner を直接開くとスクロールせずにプレイ先を選べる', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 });
+      await navigate(() => send('Page.navigate', { url: new URL(typegunner.detailUrl, url).href }));
+      const playUrl = typegunner.demoLinks[0].url;
+      assert.ok(await evaluate(playUrl => {
+        const link = Array.from(document.links).find(item => item.href === playUrl);
+        if (!link?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+        const rect = link.getBoundingClientRect();
+        return scrollY === 0 && rect.top >= 0 && rect.bottom <= innerHeight && rect.height >= 44
+          && link.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      }, playUrl), 'プレイボタンが最初の画面内に収まり、押せること');
+      assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '作品紹介の横はみ出し');
+      assert.ok(await evaluate(() => document.querySelector('article img')?.naturalWidth > 0), 'ゲーム画面の読み込み');
+      const modes = await evaluate(() => Array.from(document.querySelectorAll('article dt'))
+        .filter(mode => mode.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .map(mode => mode.innerText));
+      assert.equal(modes.length, 4);
+      for (const name of ['ストーリー', '早撃ち', 'タイピング練習', 'スコアアタック']) {
+        assert.ok(modes.some(mode => mode.includes(name)), name + 'の表示');
+      }
+    });
+  }
+
+  await t.test('スマホで最新の更新を開き、4件目から過去の更新を読める', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await navigate(() => send('Page.navigate', { url }));
+    const visibleTitles = () => evaluate(() => Array.from(document.querySelectorAll('.whats-new-entry summary'))
+      .filter(item => item.checkVisibility()).map(item => item.querySelector('span').textContent));
+    await until('更新履歴の表示', () => Boolean(document.querySelector('.whats-new-entry')));
+    assert.deepEqual(await visibleTitles(), news.slice(0, 3).map(item => item.title));
+    await click('.whats-new-entry summary');
+    assert.deepEqual(await evaluate(() => {
+      const entry = document.querySelector('.whats-new-entry[open]');
+      return [entry.querySelector('time').dateTime, entry.querySelector('p').innerText];
+    }), [news[0].date, news[0].content]);
+    await click('.whats-new-archive > summary');
+    assert.deepEqual(await visibleTitles(), news.map(item => item.title));
+  });
 
   await t.test('320px で場面説明の長さが変わってもサムネイルが上下に動かない', async t => {
     t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
