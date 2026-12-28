@@ -30,6 +30,16 @@ test('静止画の前後移動は動画を飛ばして両端で循環する', ()
   assert.equal(end.number, 3);
 });
 
+test('サムネイルの代替番号は動画を除いて振り、選択には元画像のパスを使う', () => {
+  const target = { ...last, thumbnailSrc: 'thumb.webp' };
+  const media = [video, first, items[2], target];
+  const view = getGallery(media, null, target.src);
+  assert.deepEqual(view.images, [first, target]);
+  assert.equal(view.number, 2);
+  assert.equal(view.current, target);
+  assert.equal(getGallery(media, null, target.thumbnailSrc).current, first);
+});
+
 test('動画の選択時と画像が1枚のときは拡大用の移動先を作らない', () => {
   const selected = getGallery(items, null, video.src);
   assert.equal(selected.current, video);
