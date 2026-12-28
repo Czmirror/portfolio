@@ -35,23 +35,33 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
 
   return (
     <div className="game-gallery">
-      <div className="main-media-container">
+      <div className={items.length > 1 ? 'main-media-container gallery-preview' : 'main-media-container'}>
         {current.type === 'video' ? (
           <LazyVideo key={current.src} src={current.src} controls playsInline disablePictureInPicture
             preload="metadata" aria-label={`${title}の動画`} className="main-media" />
         ) : (
           <LazyImage key={current.src} src={current.src} alt={description} className="main-media" />
         )}
-        {canZoom && (
-          <button type="button" className="gallery-zoom" aria-haspopup="dialog"
-            aria-label={`${title}の画像を拡大`} onClick={openImage}>
-            <span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
-              </svg>
-              拡大
-            </span>
-          </button>
+        {items.length > 1 && (
+          <div className="gallery-info">
+            <p className="gallery-caption">
+              {current.type === 'video' ? 'ゲームプレイ動画' : (
+                <>
+                  <span>{number} / {count}</span>
+                  {description}
+                </>
+              )}
+            </p>
+            {canZoom && (
+              <button type="button" className="gallery-zoom" aria-haspopup="dialog"
+                aria-label={`${title}の画像を拡大`} onClick={openImage}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" />
+                </svg>
+                拡大
+              </button>
+            )}
+          </div>
         )}
       </div>
       {items.length > 1 && (
@@ -75,16 +85,6 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
             </div>
           ))}
         </div>
-      )}
-      {items.length > 1 && (
-        <p className="gallery-caption">
-          {current.type === 'video' ? 'ゲームプレイ動画' : (
-            <>
-              <span>{number} / {count}</span>
-              {description}
-            </>
-          )}
-        </p>
       )}
       {canZoom && (
         <dialog className="gallery-dialog" ref={dialog} aria-label={`${title}の拡大画像`} onKeyDown={navigate} onClose={restoreSelection}>
