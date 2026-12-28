@@ -35,24 +35,43 @@ export const useLazyLoad = (options = {}) => {
     return { elementRef, isIntersecting };
 };
 
-// 表示領域に近づくと読み込みます。失敗時は指定された代替表示か、既定のエラー文を出します。
-export const LazyImage = ({ src, alt, className, errorFallback, ...props }) => {
+// 表示領域に近づくと読み込みます。WebP 候補が壊れていたら一度だけ元の src に戻します。
+export const LazyImage = ({ src, alt, className, errorFallback, webpSrcSet, sizes, ...props }) => {
     const { elementRef, isIntersecting } = useLazyLoad();
     const [status, setStatus] = useState('loading');
+    const [originalOnly, setOriginalOnly] = useState(false);
+    const useWebp = webpSrcSet && !originalOnly;
+
+    function handleError(event) {
+        const { currentSrc, src: original } = event.currentTarget;
+        if (useWebp && currentSrc !== original) {
+            setOriginalOnly(true);
+            setStatus('loading');
+        } else {
+            setStatus('error');
+        }
+    }
+
+    const image = (
+        <img
+            src={src}
+            alt={alt}
+            className={`lazy-image ${status === 'loaded' ? 'loaded' : 'loading'}`}
+            onLoad={() => setStatus('loaded')}
+            onError={handleError}
+            {...props}
+        />
+    );
 
     return (
         <div ref={elementRef} className={`lazy-image-container ${className || ''}`}>
             {status === 'error' && (errorFallback ?? <p className="is-size-7" role="status">画像を読み込めませんでした。</p>)}
-            {isIntersecting && status !== 'error' && (
-                <img
-                    src={src}
-                    alt={alt}
-                    className={`lazy-image ${status === 'loaded' ? 'loaded' : 'loading'}`}
-                    onLoad={() => setStatus('loaded')}
-                    onError={() => setStatus('error')}
-                    {...props}
-                />
-            )}
+            {isIntersecting && status !== 'error' && (useWebp ? (
+                <picture>
+                    <source type="image/webp" sizes={sizes} srcSet={webpSrcSet} />
+                    {image}
+                </picture>
+            ) : image)}
             {status === 'loading' && isIntersecting && (
                 <div className="lazy-placeholder">
                     <div className="loading-spinner"></div>
