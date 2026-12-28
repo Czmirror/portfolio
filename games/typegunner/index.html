@@ -15,56 +15,81 @@
     <meta property="og:image" content="https://czmirror.github.io/portfolio/assets/image/portfolio/typegunner/screenshot1.png">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.1/css/bulma.min.css">
     <link rel="stylesheet" href="/assets/css/styles.css">
+    <link rel="stylesheet" href="./typegunner.css">
     <script type="module" src="/src/analytics.mjs"></script>
 </head>
 <body>
-    <main class="section portfolio store-section" data-analytics-work="game-2">
-        <div class="container">
-            <nav aria-label="制作実績へのリンク" class="mb-5">
-                <a class="store-link" href="../../#game-2">ゲーム制作実績に戻る</a>
-            </nav>
-            <article class="store-card card">
-                <h1 class="title is-2 card-title">TypeGunner</h1>
-                <div class="columns">
-                    <div class="column is-half">
-                        <img class="main-media" src="/assets/image/portfolio/typegunner/screenshot1.png" alt="TypeGunnerのゲーム画面">
-                    </div>
-                    <div class="column is-half">
-                        <p class="about-content mb-4">TypeGunnerは、Cz_mirrorがGodot Engineで制作した90年代アーケード風のタイピングゲームです。敵に表示された単語をローマ字で打つと射撃します。</p>
-                        <p class="about-content mb-4">素早く攻撃してくる敵を先に倒すか、長い単語を持つ敵を早めに狙うか。敵の攻撃までの猶予を見ながら、回数制限のある必殺技「メガクラッシュ」を使うタイミングも考えます。</p>
-                        <p class="mb-2"><a class="button hero-primary-action" href="https://unityroom.com/games/typegunner">unityroomで無料で遊ぶ</a></p>
-                        <p class="about-content is-size-7">PCブラウザとキーボードで遊べます。</p>
-                    </div>
+    <main class="typegunner" data-analytics-work="game-2">
+        <nav aria-label="ポートフォリオ">
+            <a href="../../"><img src="/assets/image/cz-mirror.svg" width="150" height="30" alt="Cz_mirror ホーム"></a>
+            <a class="store-link" href="../../#game-2">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+                ゲーム制作実績に戻る
+            </a>
+        </nav>
+        <article>
+            <header class="game-intro">
+                <div>
+                    <p class="section-label" aria-hidden="true">Typing Game</p>
+                    <h1>TypeGunner</h1>
+                    <p>単語をローマ字で打って、敵より先に撃とう。90年代アーケード風のタイピングゲームです。</p>
                 </div>
-                <section class="mt-5" aria-labelledby="typegunner-modes">
-                    <h2 id="typegunner-modes" class="title is-4 card-subtitle">ゲームモード</h2>
-                    <dl class="case-format about-content">
-                        <div>
-                            <dt>ストーリー</dt>
-                            <dd>犯罪組織「マッドトキシン」の幹部を倒しながら物語を進めます。</dd>
-                        </div>
-                        <div>
-                            <dt>QUICK DRAW（早撃ち）</dt>
-                            <dd>次々と現れる標的をタイピングで倒し、クリアタイムを競います。難易度は3段階で、unityroomのランキングに対応しています。</dd>
-                        </div>
-                        <div>
-                            <dt>BOOTCAMP（タイピング練習）</dt>
-                            <dd>ホームポジションから始め、キーの位置を段階的に覚えられます。</dd>
-                        </div>
-                        <div>
-                            <dt>LAST STAND（スコアアタック）</dt>
-                            <dd>ストーリーの前日譚。捜査官マークを操作して、制限時間内に倒した敵の数を競います。unityroomのランキングに対応しています。</dd>
-                        </div>
-                    </dl>
-                </section>
-                <section class="mt-5" aria-labelledby="typegunner-development">
-                    <h2 id="typegunner-development" class="title is-4 card-subtitle">Flash版からGodot版へ</h2>
-                    <p class="about-content mb-3">原型は20年以上前にFlashで作ったゲームです。Godot版では、当時は構想にとどまったタイピング練習と前日譚を形にしました。旧版で入力のたびに消費していた弾数は、使いどころを選べるメガクラッシュに置き換えました。</p>
-                    <p class="about-content mb-3">2026年4月30日の公開後は、プレイヤーの感想をもとに、キーボードでコンティニューできるようにし、難易度を下げて再開できる選択肢も追加しました。</p>
-                    <p><a class="store-link" href="https://note.com/cz_mirror/n/n7170853297a1">制作の経緯と公開後の改善をnoteで読む</a></p>
-                </section>
-            </article>
-        </div>
+                <img class="main-media" src="/assets/image/portfolio/typegunner/screenshot3.png" width="1281" height="718"
+                     alt="TypeGunnerの市街戦。敵とドラム缶の上に入力する単語が表示されている">
+                <div class="game-play">
+                    <a class="button hero-primary-action" href="https://unityroom.com/games/typegunner">
+                        unityroomで無料で遊ぶ
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path d="M6 18 18 6M6 6h12v12"/></svg>
+                    </a>
+                    <p>PCブラウザとキーボードで遊べます。</p>
+                </div>
+            </header>
+            <section aria-labelledby="typegunner-modes">
+                <h2 id="typegunner-modes">ゲームモード</h2>
+                <dl class="game-modes">
+                    <div>
+                        <dt>
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg>
+                            <span lang="en">Story</span>ストーリー
+                        </dt>
+                        <dd>犯罪組織「マッドトキシン」の幹部を倒し、物語を進めます。</dd>
+                    </div>
+                    <div>
+                        <dt>
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>
+                            <span lang="en">Quick Draw</span>早撃ち
+                        </dt>
+                        <dd>次々に現れる標的を撃ち、クリアタイムを競います。難易度は3段階。unityroomのランキングに挑戦できます。</dd>
+                    </div>
+                    <div>
+                        <dt>
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2"/><path d="M5 9h.1M9 9h.1M13 9h.1M17 9h.1M7 12h.1M11 12h.1M15 12h.1M8 15h8"/></svg>
+                            <span lang="en">Bootcamp</span>タイピング練習
+                        </dt>
+                        <dd>ホームポジションから始めて、指ごとに色分けされたキーの位置を覚えます。</dd>
+                    </div>
+                    <div>
+                        <dt>
+                            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M10 2h4m-2 0v4m6 2 2-2m-8 8 3-4"/></svg>
+                            <span lang="en">Last Stand</span>スコアアタック
+                        </dt>
+                        <dd>捜査官マークが主役の前日譚。制限時間内に倒した敵の数をunityroomのランキングで競います。</dd>
+                    </div>
+                </dl>
+                <p class="game-tip"><strong>戦い方のヒント</strong>すぐに攻撃してくる敵を倒すか、長い単語を先に打つか。敵の攻撃までの残り時間を見て、狙う順番を決めましょう。回数に限りがある必殺技「メガクラッシュ」は、ピンチに備えて温存するのも手です。</p>
+            </section>
+            <section class="game-making" aria-labelledby="typegunner-development">
+                <div>
+                    <p class="section-label" aria-hidden="true">Development</p>
+                    <h2 id="typegunner-development">Flash版からGodot版へ</h2>
+                    <p>原型は、Cz_mirrorが20年以上前にFlashで作ったゲームです。Godot Engineで作り直す際に、当時は構想にとどまったタイピング練習と前日譚を形にしました。入力のたびに弾を消費する仕組みも、使いどころを選べるメガクラッシュに置き換えました。</p>
+                    <p>2026年4月30日の公開後は、プレイヤーの感想をもとに、キーボードでコンティニューできるようにし、難易度を下げて再開できる選択肢も追加しました。</p>
+                    <a class="store-link" href="https://note.com/cz_mirror/n/n7170853297a1">制作の経緯と公開後の改善をnoteで読む</a>
+                </div>
+                <img class="main-media" src="/assets/image/portfolio/typegunner/screenshot1.png" width="1280" height="720"
+                     loading="lazy" alt="タイピング練習ではキーボードを指ごとに色分けして表示">
+            </section>
+        </article>
     </main>
 </body>
 </html>
