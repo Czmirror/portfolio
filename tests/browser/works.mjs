@@ -430,7 +430,12 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
           && link.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
       }, playUrl), 'プレイボタンが最初の画面内に収まり、押せること');
       assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '作品紹介の横はみ出し');
-      assert.ok(await evaluate(() => document.querySelector('article img')?.naturalWidth > 0), 'ゲーム画面の読み込み');
+      const street = new URL('./assets/image/portfolio/typegunner/screenshot3.png', url);
+      assert.ok(await evaluate(expected => {
+        const image = document.querySelector('.game-intro img');
+        return image?.currentSrc === expected && image.naturalWidth > 0 && image.alt.trim()
+          && image.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      }, street.href), '冒頭に市街戦の画像が表示されること');
       const modes = await evaluate(() => Array.from(document.querySelectorAll('article dt'))
         .filter(mode => mode.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
         .map(mode => mode.innerText));
