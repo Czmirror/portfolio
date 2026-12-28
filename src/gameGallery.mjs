@@ -9,6 +9,7 @@ export function getGallery(screenshots, imageSrc, selectedSrc) {
 
   return {
     items,
+    images,
     current,
     number: index + 1,
     count: images.length,

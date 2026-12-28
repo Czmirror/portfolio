@@ -113,30 +113,33 @@ function browserActions(send) {
     await expectFocus('#home .hero-primary-action');
   }
 
-  async function checkGallery(section) {
-    const root = section + ' .game-gallery';
+  async function checkGallery({ title, root, images, items }, wasRequested) {
     await evaluate(root => document.querySelector(root).scrollIntoView({ block: 'center', behavior: 'instant' }), root);
-    // 動画の位置に依存せず、静止画のサムネイルを正解として拡大画像と照合する。
-    await until(section + ' のサムネイル', root => {
-      const images = document.querySelectorAll(root + ' .thumbnail-wrapper img');
-      return images.length >= 3 && [...images].every(img => img.naturalWidth > 0);
-    }, root);
-    const [first, second, third] = await evaluate(root =>
-      [...document.querySelectorAll(root + ' .thumbnail-wrapper img')].map(img => img.src), root);
-    const expectImage = (selector, src) => until(section + ' ' + selector, (selector, src) => {
+    await until(title + ' のサムネイル', (root, count) => {
+      const thumbs = document.querySelectorAll(root + ' .thumbnail-wrapper img.loaded');
+      return thumbs.length === count && [...thumbs].every(img => img.naturalWidth > 0);
+    }, root, images.length);
+    const thumbnails = await evaluate(root =>
+      [...document.querySelectorAll(root + ' .thumbnail-wrapper img')].map(img => img.getAttribute('src')), root);
+    assert.deepEqual(thumbnails, images.map(item => item.thumbnailSrc), title + ' の一覧に軽量版を掲載順で表示する');
+    const [first, second, third] = images;
+    const originals = () => items.filter(item => wasRequested(item.src)).map(item => item.src);
+    const expectImage = (selector, item) => until(title + ' ' + selector, (selector, src) => {
       const img = document.querySelector(selector);
-      return img?.src === src && img.naturalWidth > 0 && img.checkVisibility({ opacityProperty: true });
-    }, root + ' ' + selector, src);
+      return img?.getAttribute('src') === src && img.naturalWidth > 0 && img.checkVisibility({ opacityProperty: true });
+    }, root + ' ' + selector, item.src);
 
     await expectImage('.main-media img', first);
+    assert.deepEqual(originals(), [first.src], title + ' の選択前に他の原寸画像や動画を要求しない');
     assert.ok(await evaluate(root => {
       const gallery = document.querySelector(root);
       const image = gallery.querySelector('.main-media').getBoundingClientRect();
       const zoom = gallery.querySelector('.gallery-zoom').getBoundingClientRect();
       return zoom.top >= image.bottom - 1 && zoom.height >= 44 && zoom.width >= 44 && zoom.right <= image.right + 1;
-    }, root), section + ' の拡大ボタンがゲーム画面に重ならず、画像の下に収まる');
+    }, root), title + ' の拡大ボタンがゲーム画面に重ならず、画像の下に収まる');
     await click(root + ' .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
     await expectImage('.main-media img', second);
+    assert.deepEqual(originals(), [first.src, second.src], title + ' で選択した原寸画像だけ追加で取得する');
     await click(root + ' .gallery-zoom');
     await expectImage('dialog[open] img', second);
     await press('ArrowLeft', 37);
@@ -146,17 +149,17 @@ function browserActions(send) {
     await click(root + ' button[aria-label="次の画像"]');
     await expectImage('dialog[open] img', third);
     await press('Escape', 27);
-    await until(section + ' の選択とフォーカスの復帰', (root, src) => {
+    await until(title + ' の選択とフォーカスの復帰', (root, src) => {
       const gallery = document.querySelector(root);
       return !gallery.querySelector('dialog[open]') && document.activeElement === gallery.querySelector('.gallery-zoom')
-        && gallery.querySelector('.thumbnail-wrapper:has([aria-pressed="true"]) img')?.src === src;
-    }, root, third);
+        && gallery.querySelector('.thumbnail-wrapper:has([aria-pressed="true"]) img')?.getAttribute('src') === src;
+    }, root, third.thumbnailSrc);
     await expectImage('.main-media img', third);
     // ボタンのほか、プレビューの中央を直接クリックしても同じ画像を開ける。
     await click(root + ' .main-media-container');
     await expectImage('dialog[open] img', third);
     await click(root + ' button[aria-label="閉じる"]');
-    await until(section + ' の閉じるボタンからの復帰', root =>
+    await until(title + ' の閉じるボタンからの復帰', root =>
       !document.querySelector(root + ' dialog[open]') && document.activeElement === document.querySelector(root + ' .gallery-zoom'), root);
   }
   async function checkSingleImage(game) {
@@ -218,8 +221,23 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
   const typegunner = games.find(game => game.id === 2);
   const media = typegunner.screenshots;
   const movie = new URL(media.find(item => item.type === 'video').src, url);
-  const [first, second] = media.filter(item => item.type === 'image').map(item => new URL(item.src, url));
+  const stills = media.filter(item => item.type === 'image');
+  const [first, second] = stills.map(item => new URL(item.src, url));
+  const secondThumb = new URL(stills[1].thumbnailSrc, url);
   await send('Network.enable');
+
+  async function trackRequests(t, pageUrl) {
+    const paths = new Set();
+    function record(request) {
+      // 前の画面から遅れて届いた動画の分割要求を混ぜない。
+      if (request.headers.referer === pageUrl) paths.add(new URL(request.url, url).pathname);
+    }
+    site.httpServer.prependListener('request', record);
+    t.after(() => site.httpServer.off('request', record));
+    await send('Network.setCacheDisabled', { cacheDisabled: true });
+    t.after(() => send('Network.setCacheDisabled', { cacheDisabled: false }));
+    return paths;
+  }
 
   for (const [width, height, mobile] of [[1360, 900, false], [390, 844, true]]) {
     // サブテストの登録時に次の画面幅で上書きしないよう、実行時に切り替える。
@@ -318,27 +336,39 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       }), 'フッターの内容が画面内に収まる');
     });
 
-    await t.test(width + 'px で画像を選択・拡大し、閉じても選択と操作位置を保つ', async t => {
+    await t.test(width + 'px で原寸画像は選択してから取得し、拡大を閉じても選択と操作位置を保つ', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
-      await navigate(() => send('Page.navigate', { url: url + '?gallery#game-works' }));
+      const pageUrl = url + '?gallery=' + width;
+      const requests = await trackRequests(t, pageUrl);
+      await navigate(() => send('Page.navigate', { url: pageUrl + '#game-works' }));
       await until('ゲーム一覧の準備', () => !!document.querySelector('#game-2 .game-gallery'));
-      await checkGallery('#rayser');
-      await checkGallery('#game-2');
+      const wasRequested = src => requests.has(new URL(src, url).pathname);
+      for (const gallery of galleries) await checkGallery(gallery, wasRequested);
+    });
+
+    await t.test(width + 'px でサムネイルの取得に失敗しても番号で元画像を選べる', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      const pageUrl = url + '?thumbnail=' + width;
+      const requests = await trackRequests(t, pageUrl);
+      await send('Network.setBlockedURLs', { urls: [secondThumb.href] });
+      t.after(() => send('Network.setBlockedURLs', { urls: [] }));
+      await navigate(() => send('Page.navigate', { url: pageUrl + '#game-2' }));
+      await expectSection('#game-2', '#game-2 .card-title', '#game-2 .thumbnails');
+      await until('画像番号とボタンの名前', alt => {
+        const number = document.querySelector('#game-2 .thumbnail-number');
+        return number?.textContent === '2' && number.checkVisibility()
+          && number.closest('.thumbnail-wrapper').querySelector('button').ariaLabel === alt;
+      }, stills[1].alt);
+      assert.ok(!requests.has(second.pathname), '失敗したサムネイルの代わりに原寸画像を先読みしない');
+      await click('#game-2 .thumbnail-wrapper:has(.thumbnail-number) button');
+      await until('番号で選んだ原寸画像', src => document.querySelector('#game-2 .main-media img.loaded')?.src === src, second.href);
     });
 
     await t.test(width + 'px で動画の取得時期と、画像・動画の読込失敗からの復帰を確認する', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
-      // 前の画面から遅れて届いた動画の分割要求を混ぜない。
       const pageUrl = url + '?media=' + width;
-      const movies = new Set();
-      function recordMovie(request) {
-        const path = new URL(request.url, url).pathname;
-        if (request.headers.referer === pageUrl && path.endsWith('.mp4')) movies.add(path);
-      }
-      site.httpServer.prependListener('request', recordMovie);
-      t.after(() => site.httpServer.off('request', recordMovie));
-      await send('Network.setCacheDisabled', { cacheDisabled: true });
-      t.after(() => send('Network.setCacheDisabled', { cacheDisabled: false }));
+      const requests = await trackRequests(t, pageUrl);
+      const movies = () => [...requests].filter(path => path.endsWith('.mp4'));
       await navigate(() => send('Page.navigate', { url: pageUrl + '#game-2' }));
       // 画像の先読みはアンカー移動中にも始まるため、先に作品の位置が確定するのを待つ。
       await expectSection('#game-2', '#game-2 .card-title', '#game-2 .thumbnails');
@@ -346,8 +376,8 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
         const main = document.querySelector('#game-2 .main-media img.loaded');
         return main?.src === first && [...document.querySelectorAll('#game-2 .thumbnails img.loaded')]
           .some(img => img.src === second);
-      }, first.href, second.href);
-      assert.deepEqual([...movies], [], '静止画を見ている間は動画を要求しない');
+      }, first.href, secondThumb.href);
+      assert.deepEqual(movies(), [], '静止画を見ている間は動画を要求しない');
       const videoButton = '#game-2 .thumbnails button[aria-label="TypeGunnerの動画を表示"]';
       await click(videoButton);
       await until('動画ボタンの選択', selector => document.querySelector(selector)?.ariaPressed === 'true', videoButton);
@@ -355,7 +385,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
         const video = document.querySelector('#game-2 video');
         return video?.currentSrc === src && video.readyState >= 1 && video.controls && video.paused && !video.autoplay;
       }, movie.href);
-      assert.deepEqual([...movies], [movie.pathname]);
+      assert.deepEqual(movies(), [movie.pathname]);
 
       // 一覧に読み込んだサムネイルは残し、メイン画像の取得だけを失敗させる。
       await send('Network.setBlockedURLs', { urls: [second.href] });

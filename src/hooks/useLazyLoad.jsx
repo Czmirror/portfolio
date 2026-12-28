@@ -35,13 +35,13 @@ export const useLazyLoad = (options = {}) => {
     return { elementRef, isIntersecting };
 };
 
-export const LazyImage = ({ src, alt, className, ...props }) => {
+export const LazyImage = ({ src, alt, className, errorFallback, ...props }) => {
     const { elementRef, isIntersecting } = useLazyLoad();
     const [status, setStatus] = useState('loading');
 
     return (
         <div ref={elementRef} className={`lazy-image-container ${className || ''}`}>
-            {status === 'error' && <p className="is-size-7" role="status">画像を読み込めませんでした。</p>}
+            {status === 'error' && (errorFallback ?? <p className="is-size-7" role="status">画像を読み込めませんでした。</p>)}
             {isIntersecting && status !== 'error' && (
                 <img
                     src={src}

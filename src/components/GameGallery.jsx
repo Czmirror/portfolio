@@ -3,11 +3,36 @@ import React, { useRef, useState } from 'react';
 import { LazyImage, LazyVideo } from '../hooks/useLazyLoad.jsx';
 import { getGallery } from '../gameGallery.mjs';
 
+// 一覧の読み込みに失敗しても、元画像を選ぶボタンと読み上げ名は残します。
+function GalleryThumbnail({ item, title, number, selected, select }) {
+  return (
+    <div className="thumbnail-wrapper">
+      {item.type === 'image' && (
+        <LazyImage src={item.thumbnailSrc ?? item.src} alt=""
+          errorFallback={<span className="thumbnail-number" aria-hidden="true">{number}</span>} />
+      )}
+      <button type="button" aria-pressed={selected}
+        aria-label={item.type === 'video' ? `${title}の動画を表示` : item.alt || `${title}の画像 ${number}`}
+        onClick={() => select(item.src)}>
+        {item.type === 'video' && (
+          <>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <path d="M10 7.5v9l7-4.5z" />
+            </svg>
+            動画
+          </>
+        )}
+      </button>
+    </div>
+  );
+}
+
 // 掲載データの相対パスをそのまま使い、複数の静止画がある場合だけ拡大操作を提供します。
 export default function GameGallery({ title, imageSrc, screenshots }) {
   const [selectedSrc, select] = useState(null);
   const dialog = useRef(null);
-  const { items, current, number, count, previous, next } = getGallery(screenshots, imageSrc, selectedSrc);
+  const { items, images, current, number, count, previous, next } = getGallery(screenshots, imageSrc, selectedSrc);
   const canZoom = next && typeof HTMLDialogElement !== 'undefined'
     && typeof HTMLDialogElement.prototype.showModal === 'function';
   const description = current.alt || `${title}のゲーム画面`;
@@ -66,23 +91,9 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
       </div>
       {items.length > 1 && (
         <div className="thumbnails" role="group" aria-label={`${title}の画像と動画`}>
-          {items.map((item, index) => (
-            <div key={item.src} className="thumbnail-wrapper">
-              {item.type === 'image' && <LazyImage src={item.src} alt="" />}
-              <button type="button" aria-pressed={item === current}
-                aria-label={item.type === 'video' ? `${title}の動画を表示` : item.alt || `${title}の画像 ${index + 1}`}
-                onClick={() => select(item.src)}>
-                {item.type === 'video' && (
-                  <>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.6" />
-                      <path d="M10 7.5v9l7-4.5z" />
-                    </svg>
-                    動画
-                  </>
-                )}
-              </button>
-            </div>
+          {items.map(item => (
+            <GalleryThumbnail key={item.src} item={item} title={title} number={images.indexOf(item) + 1}
+              selected={item === current} select={select} />
           ))}
         </div>
       )}
