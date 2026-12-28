@@ -8,6 +8,7 @@ import { webWorks } from '../src/data/webWorks.mjs';
 
 const site = new URL('https://czmirror.github.io/portfolio/');
 const dist = new URL('../dist/', import.meta.url);
+const pages = ['index.html', 'games/typegunner/index.html'];
 
 function checkFile(reference, base = site) {
   assert.ok(typeof reference === 'string' && reference.trim());
@@ -21,7 +22,7 @@ function checkFile(reference, base = site) {
   return file;
 }
 
-for (const page of ['index.html', 'games/typegunner/index.html']) {
+for (const page of pages) {
   test(`${page} の公開用スクリプトとローカル素材`, () => {
     const html = readFileSync(checkFile(page), 'utf8');
     const base = new URL(page, site);
@@ -35,6 +36,21 @@ for (const page of ['index.html', 'games/typegunner/index.html']) {
     }
   });
 }
+
+test('トップと TypeGunner が同じ SVG と ICO のファビコンを参照する', () => {
+  const expected = ['favicon.ico', 'favicon.svg'].map(name => new URL(name, dist).href);
+  for (const page of pages) {
+    const base = new URL(page, site);
+    const html = readFileSync(checkFile(page), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+    const icons = [];
+    for (const [link] of html.matchAll(/<link\b[^>]*>/gi)) {
+      if (!/\srel=["']icon["']/i.test(link)) continue;
+      const href = link.match(/\shref=["']([^"']+)["']/i)?.[1];
+      icons.push(checkFile(href, base).href);
+    }
+    assert.deepEqual(icons.sort(), expected, page);
+  }
+});
 
 test('Web 作品の紹介画像', () => {
   for (const work of webWorks) checkFile(work.imageSrc);

@@ -1,4 +1,4 @@
-// Pages 用ビルドを一時配信し、ヘッダーと制作実績を Chrome で操作する。
+// Pages 用ビルドを一時配信し、ページ内の操作と表示を Chrome で確認する。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -81,7 +81,8 @@ function browserActions(send) {
       const ring = getComputedStyle(brand);
       return brand.ariaLabel?.includes('Cz_mirror') && brand.ariaLabel.includes('ホーム')
         && img.currentSrc === new URL('./assets/image/cz-mirror.svg', document.baseURI).href
-        && img.naturalWidth > 0 && img.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+        && img.naturalWidth === 180 && img.naturalHeight === 36
+        && img.checkVisibility({ opacityProperty: true, visibilityProperty: true })
         && brand.offsetHeight >= 44 && ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) >= 2;
     }), 'ロゴの読み込み・リンク名・操作領域・フォーカス枠');
 
@@ -184,7 +185,7 @@ function browserActions(send) {
   return { evaluate, until, click, press, expectSection, checkHeader, checkGallery, checkSingleImage };
 }
 
-test('公開用のヘッダーと制作実績', { timeout: 120000 }, async t => {
+test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
   const site = await preview({
     configFile: false, base: '/portfolio/',
     preview: {
@@ -257,6 +258,28 @@ test('公開用のヘッダーと制作実績', { timeout: 120000 }, async t => 
       assert.deepEqual(await evaluate(() => [innerWidth, matchMedia('(prefers-reduced-motion: reduce)').matches]),
         [width, mobile], '画面幅と動きを減らす設定');
       await checkHeader(mobile);
+    });
+
+    await t.test(width + 'px でフッターのロゴ、キャッチコピー、ライセンスを表示する', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await setViewport();
+      await navigate(() => send('Page.navigate', { url: url + '?footer' }));
+      await evaluate(() => document.querySelector('footer').scrollIntoView({ block: 'end', behavior: 'instant' }));
+      await until('ヘッダーと同じロゴの読み込み', () => {
+        const logo = document.querySelector('footer img');
+        return logo?.naturalWidth > 0 && logo.currentSrc === document.querySelector('.navbar-brand img').currentSrc;
+      });
+      assert.ok(await evaluate(() => {
+        const footer = document.querySelector('footer');
+        const tagline = footer.querySelector('.footer-tagline');
+        const license = footer.querySelector('a[href*="opensource.org"]');
+        return tagline?.textContent === 'Create Beyond Yourself.' && license?.textContent === 'MIT'
+          && [footer.querySelector('img'), tagline, license].every(item => {
+            const rect = item.getBoundingClientRect();
+            return item.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+              && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+          });
+      }), 'フッターの内容が画面内に収まる');
     });
 
     await t.test(width + 'px で画像を選択・拡大し、閉じても選択と操作位置を保つ', async t => {
