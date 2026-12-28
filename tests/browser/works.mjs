@@ -485,15 +485,39 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     });
   }
 
-  for (const [density, mode, filenames] of [
-    [2, '通常', ['practice.webp', 'intro-768.webp', 'street-768.webp', 'boss-768.webp']],
-    [3, '通常', ['practice.webp', 'intro-1281.webp', 'street-1281.webp', 'boss-1280.webp']],
-    [2, 'WebP 非対応', ['screenshot1.png', 'screenshot2.png', 'screenshot3.png', 'screenshot4.png']],
+  await t.test('320px で TypeGunner のプレイ先から遊び方へキーボードで移動できる', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 720, deviceScaleFactor: 1, mobile: true });
+    await navigate(() => send('Page.navigate', { url: url + '?play-links#game-2' }));
+    await expectSection('#game-2', '#game-2 .card-title', '#game-2 .game-platform');
+    const links = await evaluate(() => {
+      const actions = [...document.querySelectorAll('#game-2 .game-overview ul a')];
+      actions[0].focus();
+      return actions.map(link => {
+        const rect = link.getBoundingClientRect();
+        return [link.getAttribute('href'), rect.left >= 0 && rect.right <= innerWidth && rect.height >= 44];
+      });
+    });
+    assert.deepEqual(links, [[typegunner.demoLinks[0].url, true], [typegunner.detailUrl, true]]);
+    await press('Tab', 9);
+    assert.ok(await evaluate(() => document.activeElement.matches('#game-2 .game-detail-link:focus-visible')
+      && getComputedStyle(document.activeElement).outlineStyle !== 'none'), '作品紹介にフォーカス枠が見える');
+    await navigate(() => press('Enter', 13));
+    await until('作品紹介への移動', () => location.pathname === '/portfolio/games/typegunner/'
+      && document.querySelector('#typegunner-modes')?.checkVisibility());
+  });
+
+  const fullSize = ['practice.webp', 'intro-1281.webp', 'street-1281.webp', 'boss-1280.webp'];
+  for (const [width, density, mode, filenames] of [
+    [390, 2, '通常', ['practice.webp', 'intro-768.webp', 'street-768.webp', 'boss-768.webp']],
+    [390, 3, '通常', fullSize],
+    [1360, 2, '通常', fullSize],
+    [390, 2, 'WebP 非対応', ['screenshot1.png', 'screenshot2.png', 'screenshot3.png', 'screenshot4.png']],
   ]) {
-    await t.test('TypeGunner の 4 場面で選んだ画像だけを取得する（390px・' + density + ' 倍・' + mode + '）', async t => {
+    await t.test(`TypeGunner の 4 場面で選んだ画像だけを取得する（${width}px・${density} 倍・${mode}）`, async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
-      await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: density, mobile: true });
-      const pageUrl = url + '?typegunner=' + density + '-' + encodeURIComponent(mode);
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: density, mobile: width < 768 });
+      const pageUrl = url + '?typegunner=' + width + '-' + density + '-' + encodeURIComponent(mode);
       const requests = await trackRequests(t, pageUrl);
       if (mode === 'WebP 非対応') {
         await send('Emulation.setDisabledImageTypes', { imageTypes: ['webp'] });

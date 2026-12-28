@@ -12,6 +12,7 @@ const GameSection = ({
                          platform,
                          demoLinks,
                          detailUrl,
+                         detailLabel = '作品紹介ページ',
                          youtubeEmbed,
                          soundcloudEmbed,
                          soundcloudTitle,
@@ -58,7 +59,7 @@ const GameSection = ({
                         {demoLinks && demoLinks.length > 0 && (
                             <>
                                 <h4 className={subheading}>デモ・関連リンク</h4>
-                                <ul>
+                                <ul className={detailUrl ? 'game-actions' : undefined}>
                                     {demoLinks.map((link, index) => (
                                         <li key={link.url}>
                                             {index === 0 ? (
@@ -71,7 +72,15 @@ const GameSection = ({
                                         </li>
                                     ))}
                                     {detailUrl && (
-                                        <li><a href={detailUrl} className="store-link">{title}の作品紹介ページ</a></li>
+                                        <li>
+                                            <a href={detailUrl} className="store-link game-detail-link">
+                                                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+                                                     fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round">
+                                                    <path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14" />
+                                                </svg>
+                                                <span><span className="is-sr-only">{title}の</span>{detailLabel}</span>
+                                            </a>
+                                        </li>
                                     )}
                                 </ul>
                             </>
