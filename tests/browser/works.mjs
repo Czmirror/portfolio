@@ -11,6 +11,7 @@ function browserActions(send) {
   async function evaluate(fn, ...args) {
     const { result, exceptionDetails } = await send('Runtime.evaluate', {
       expression: '(' + fn + ')(...' + JSON.stringify(args) + ')',
+      awaitPromise: true,
       returnByValue: true,
     });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
@@ -229,6 +230,25 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       });
     }
 
+    await t.test(width + 'px でトップに表示する作品の背景だけを WebP で読み込む', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await setViewport();
+      await navigate(() => send('Page.navigate', { url }));
+      const backgrounds = await evaluate(async () => {
+        // 検査のための画像読み込みと区別するため、ページが要求した URL を先に記録する。
+        const requests = performance.getEntriesByType('resource').map(entry => entry.name)
+          .filter(src => /\/(hero-(rayser|typegunner)\.webp|(RAYSER|TypeGunner)_Library_3840x1240\.png)$/.test(src));
+        for (const src of requests) {
+          const image = new Image();
+          image.src = src;
+          await image.decode();
+        }
+        return requests.map(src => new URL(src).pathname.split('/').pop());
+      });
+      // 動きを減らす設定のスマホでは、切り替えない 2 枚目の背景を取得しない。
+      assert.deepEqual(backgrounds.sort(), mobile ? ['hero-rayser.webp'] : ['hero-rayser.webp', 'hero-typegunner.webp']);
+    });
+
     await t.test(width + 'px でメニューから作品を選び、詳細から戻って再読み込みする', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
       await setViewport();
@@ -430,7 +450,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
           && link.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
       }, playUrl), 'プレイボタンが最初の画面内に収まり、押せること');
       assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '作品紹介の横はみ出し');
-      const street = new URL('./assets/image/portfolio/typegunner/screenshot3.png', url);
+      const street = new URL('./assets/image/portfolio/typegunner/street-768.webp', url);
       assert.ok(await evaluate(expected => {
         const image = document.querySelector('.game-intro img');
         return image?.currentSrc === expected && image.naturalWidth > 0 && image.alt.trim()
@@ -443,6 +463,42 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       for (const name of ['ストーリー', '早撃ち', 'タイピング練習', 'スコアアタック']) {
         assert.ok(modes.some(mode => mode.includes(name)), name + 'の表示');
       }
+      const rankedModes = await evaluate(() => Array.from(document.querySelectorAll('.game-modes > div'))
+        .filter(mode => mode.querySelector('.game-ranking')?.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .map(mode => mode.querySelector('dt').innerText));
+      assert.equal(rankedModes.length, 2);
+      assert.match(rankedModes[0], /早撃ち/);
+      assert.match(rankedModes[1], /スコアアタック/);
+    });
+  }
+
+  for (const [density, street, practice] of [
+    [2, 'street-768.webp', 'practice.webp'],
+    [3, 'street-1281.webp', 'practice.webp'],
+    [2, 'screenshot3.png', 'screenshot1.png'],
+  ]) {
+    await t.test('初回表示で 390px・画素密度 ' + density + ' 倍に合う ' + street + ' と練習画面だけを読み込む', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      // 一覧で読み込んだ PNG や別の画素密度で選んだ画像の再利用と、初回の取得を分ける。
+      await send('Network.setCacheDisabled', { cacheDisabled: true });
+      t.after(() => send('Network.setCacheDisabled', { cacheDisabled: false }));
+      await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: density, mobile: true });
+      if (street.endsWith('.png')) {
+        await send('Emulation.setDisabledImageTypes', { imageTypes: ['webp'] });
+        t.after(() => send('Emulation.setDisabledImageTypes', { imageTypes: [] }));
+      }
+      await navigate(() => send('Page.navigate', { url: new URL(typegunner.detailUrl, url).href }));
+      await evaluate(() => document.querySelector('.game-making').scrollIntoView({ behavior: 'instant' }));
+      await until('市街戦と練習画面の読み込み', () => ['.game-intro img', '.game-making img'].every(selector => {
+        const image = document.querySelector(selector);
+        return image?.complete && image.naturalWidth > 0;
+      }));
+      const directory = new URL('./assets/image/portfolio/typegunner/', url).href;
+      assert.deepEqual(await evaluate(() => Array.from(document.querySelectorAll('article picture img'), img => img.currentSrc)),
+        [directory + street, directory + practice], '表示に使う画像');
+      const downloaded = await evaluate(directory => performance.getEntriesByType('resource')
+        .filter(entry => entry.name.startsWith(directory)).map(entry => entry.name.slice(directory.length)), directory);
+      assert.deepEqual(downloaded.sort(), [street, practice].sort(), '選択されなかった画像を余分に取得しないこと');
     });
   }
 

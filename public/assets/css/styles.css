@@ -227,7 +227,9 @@
 }
 
 .hero-background__layer--rayser::before {
-    background-image: url('../image/RAYSER_Library_3840x1240.png');
+    --hero-png: url('../image/RAYSER_Library_3840x1240.png');
+    --hero-webp: url('../image/backgrounds/hero-rayser.webp');
+    background-image: var(--hero-art);
     background-size: 140% auto;
     background-position: right center;
     filter: brightness(var(--hero-art-light));
@@ -250,9 +252,23 @@
 }
 
 .hero-background__layer--typegunner::before {
-    --hero-art: url('../image/TypeGunner_Library_3840x1240.png');
+    --hero-png: url('../image/TypeGunner_Library_3840x1240.png');
+    --hero-webp: url('../image/backgrounds/hero-typegunner.webp');
     aspect-ratio: 1920 / 1240;
     background-size: auto, 200% auto;
+}
+
+/* 形式を選べないブラウザには従来の PNG を表示する。 */
+.hero-background__layer--rayser::before,
+.hero-background__layer--typegunner::before {
+    --hero-art: var(--hero-png);
+}
+
+@supports (background-image: image-set(url("") type("image/webp"))) {
+    .hero-background__layer--rayser::before,
+    .hero-background__layer--typegunner::before {
+        --hero-art: image-set(var(--hero-webp) type("image/webp"), var(--hero-png) type("image/png"));
+    }
 }
 
 .hero-background__layer--chikenrunv2 {

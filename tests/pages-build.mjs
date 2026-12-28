@@ -56,6 +56,31 @@ test('Web 作品の紹介画像', () => {
   for (const work of webWorks) checkFile(work.imageSrc);
 });
 
+test('TypeGunner の各 picture が元の PNG と、それより軽い WebP 候補を参照する', () => {
+  const html = readFileSync(checkFile('games/typegunner/index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const images = '/portfolio/assets/image/portfolio/typegunner/';
+  const sections = html.match(/<(header|section)\b[^>]*>[\s\S]*?<\/\1>/g);
+  for (const [name, png, candidates] of [
+    ['game-intro', 'screenshot3.png', ['street-768.webp 768w', 'street-1281.webp 1281w']],
+    ['game-making', 'screenshot1.png', ['practice.webp']],
+  ]) {
+    const section = sections?.find(block => block.includes('class="' + name + '"'));
+    const picture = section?.match(/<picture\b[^>]*>\s*(<source\b[^>]*>)\s*(<img\b[^>]*>)\s*<\/picture>/);
+    assert.ok(picture, name + ' に source と img を含む picture がありません');
+    const [, source, img] = picture;
+    assert.equal(img.match(/\ssrc="([^"]+)"/)?.[1], images + png, name);
+    assert.match(source, /\stype="image\/webp"/, name);
+    if (candidates.length > 1) assert.match(source, /\ssizes="[^"]+"/, name);
+    const srcset = source.match(/\ssrcset="([^"]+)"/)?.[1].trim().split(/\s*,\s*/);
+    assert.deepEqual(srcset, candidates.map(candidate => images + candidate), name);
+    const pngBytes = statSync(checkFile(images + png)).size;
+    for (const candidate of srcset) {
+      const [url] = candidate.split(/\s+/);
+      assert.ok(statSync(checkFile(url)).size < pngBytes, url + ' が ' + png + ' 以上の容量です');
+    }
+  }
+});
+
 test('背景画像と各ゲームの画像・動画・詳細ページ', () => {
   const styles = new URL('assets/css/styles.css', site);
   const css = readFileSync(checkFile(styles.href), 'utf8');
