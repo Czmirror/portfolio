@@ -121,16 +121,20 @@ function browserActions(send) {
     }, root, images.length);
     const thumbnails = await evaluate(root =>
       [...document.querySelectorAll(root + ' .thumbnail-wrapper img')].map(img => img.getAttribute('src')), root);
-    assert.deepEqual(thumbnails, images.map(item => item.thumbnailSrc), title + ' の一覧に軽量版を掲載順で表示する');
-    const [first, second, third] = images;
+    const thumbnailSrc = item => item.thumbnailSrc ?? item.src;
+    assert.deepEqual(thumbnails, images.map(thumbnailSrc), title + ' の一覧に指定の画像を掲載順で表示する');
+    // 2 枚だけの作品では、2 枚目の次は先頭に戻る。
+    const [first, second, third = first] = images;
     const originals = () => items.filter(item => wasRequested(item.src)).map(item => item.src);
+    // 軽量版を用意していない場面だけは一覧でも元画像を使う。
+    const expected = (...selected) => images.filter(item => !item.thumbnailSrc || selected.includes(item)).map(item => item.src);
     const expectImage = (selector, item) => until(title + ' ' + selector, (selector, src) => {
       const img = document.querySelector(selector);
       return img?.getAttribute('src') === src && img.naturalWidth > 0 && img.checkVisibility({ opacityProperty: true });
     }, root + ' ' + selector, item.src);
 
     await expectImage('.main-media img', first);
-    assert.deepEqual(originals(), [first.src], title + ' の選択前に他の原寸画像や動画を要求しない');
+    assert.deepEqual(originals(), expected(first), title + ' の選択前に不要な原寸画像や動画を要求しない');
     assert.ok(await evaluate(root => {
       const gallery = document.querySelector(root);
       const image = gallery.querySelector('.main-media').getBoundingClientRect();
@@ -139,7 +143,7 @@ function browserActions(send) {
     }, root), title + ' の拡大ボタンがゲーム画面に重ならず、画像の下に収まる');
     await click(root + ' .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
     await expectImage('.main-media img', second);
-    assert.deepEqual(originals(), [first.src, second.src], title + ' で選択した原寸画像だけ追加で取得する');
+    assert.deepEqual(originals(), expected(first, second), title + ' で選択した原寸画像だけ追加で取得する');
     await click(root + ' .gallery-zoom');
     await expectImage('dialog[open] img', second);
     await press('ArrowLeft', 37);
@@ -153,7 +157,7 @@ function browserActions(send) {
       const gallery = document.querySelector(root);
       return !gallery.querySelector('dialog[open]') && document.activeElement === gallery.querySelector('.gallery-zoom')
         && gallery.querySelector('.thumbnail-wrapper:has([aria-pressed="true"]) img')?.getAttribute('src') === src;
-    }, root, third.thumbnailSrc);
+    }, root, thumbnailSrc(third));
     await expectImage('.main-media img', third);
     // ボタンのほか、プレビューの中央を直接クリックしても同じ画像を開ける。
     await click(root + ' .main-media-container');
@@ -338,6 +342,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
 
     await t.test(width + 'px で原寸画像は選択してから取得し、拡大を閉じても選択と操作位置を保つ', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await setViewport();
       const pageUrl = url + '?gallery=' + width;
       const requests = await trackRequests(t, pageUrl);
       await navigate(() => send('Page.navigate', { url: pageUrl + '#game-works' }));
@@ -348,6 +353,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
 
     await t.test(width + 'px でサムネイルの取得に失敗しても番号で元画像を選べる', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await setViewport();
       const pageUrl = url + '?thumbnail=' + width;
       const requests = await trackRequests(t, pageUrl);
       await send('Network.setBlockedURLs', { urls: [secondThumb.href] });
@@ -366,6 +372,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
 
     await t.test(width + 'px で動画の取得時期と、画像・動画の読込失敗からの復帰を確認する', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await setViewport();
       const pageUrl = url + '?media=' + width;
       const requests = await trackRequests(t, pageUrl);
       const movies = () => [...requests].filter(path => path.endsWith('.mp4'));
