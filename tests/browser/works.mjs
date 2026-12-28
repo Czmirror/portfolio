@@ -234,7 +234,9 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
   const media = typegunner.screenshots;
   const movie = new URL(media.find(item => item.type === 'video').src, url);
   const stills = media.filter(item => item.type === 'image');
-  const [first, second] = stills.map(item => new URL(item.src, url));
+  const typegunnerImages = new URL('./assets/image/portfolio/typegunner/', url);
+  const firstPreview = new URL('practice.webp', typegunnerImages);
+  const secondSources = ['intro-768.webp', 'intro-1281.webp', 'screenshot2.png'].map(file => new URL(file, typegunnerImages));
   const secondThumb = new URL(stills[1].thumbnailSrc, url);
   await send('Network.enable');
 
@@ -359,7 +361,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       for (const gallery of galleries) await checkGallery(gallery, wasRequested);
     });
 
-    await t.test(width + 'px でサムネイルの取得に失敗しても番号で元画像を選べる', async t => {
+    await t.test(width + 'px でサムネイルの取得に失敗しても番号で軽量版を選べる', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
       await setViewport();
       const pageUrl = url + '?thumbnail=' + width;
@@ -373,9 +375,11 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
         return number?.textContent === '2' && number.checkVisibility()
           && number.closest('.thumbnail-wrapper').querySelector('button').ariaLabel === alt;
       }, stills[1].alt);
-      assert.ok(!requests.has(second.pathname), '失敗したサムネイルの代わりに原寸画像を先読みしない');
+      assert.ok(secondSources.every(src => !requests.has(src.pathname)), 'サムネイルの代わりにメイン画像を先読みしない');
       await click('#game-2 .thumbnail-wrapper:has(.thumbnail-number) button');
-      await until('番号で選んだ原寸画像', src => document.querySelector('#game-2 .main-media img.loaded')?.src === src, second.href);
+      await until('番号で選んだ軽量版', src => document.querySelector('#game-2 .main-media img.loaded')?.currentSrc === src,
+        secondSources[0].href);
+      assert.ok(secondSources.slice(1).every(src => !requests.has(src.pathname)), '別サイズや元画像は取得しない');
     });
 
     await t.test(width + 'px で動画の取得時期と、画像・動画の読込失敗からの復帰を確認する', async t => {
@@ -389,9 +393,9 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       await expectSection('#game-2', '#game-2 .card-title', '#game-2 .thumbnails');
       await until('初期画像とサムネイル', (first, second) => {
         const main = document.querySelector('#game-2 .main-media img.loaded');
-        return main?.src === first && [...document.querySelectorAll('#game-2 .thumbnails img.loaded')]
+        return main?.currentSrc === first && [...document.querySelectorAll('#game-2 .thumbnails img.loaded')]
           .some(img => img.src === second);
-      }, first.href, secondThumb.href);
+      }, firstPreview.href, secondThumb.href);
       assert.deepEqual(movies(), [], '静止画を見ている間は動画を要求しない');
       const videoButton = '#game-2 .thumbnails button[aria-label="TypeGunnerの動画を表示"]';
       await click(videoButton);
@@ -403,7 +407,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       assert.deepEqual(movies(), [movie.pathname]);
 
       // 一覧に読み込んだサムネイルは残し、メイン画像の取得だけを失敗させる。
-      await send('Network.setBlockedURLs', { urls: [second.href] });
+      await send('Network.setBlockedURLs', { urls: secondSources.map(src => src.href) });
       t.after(() => send('Network.setBlockedURLs', { urls: [] }));
       await click('#game-2 .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
       await until('画像エラーの表示', () =>
@@ -413,8 +417,8 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       await click('#game-2 .thumbnails > :nth-child(1 of .thumbnail-wrapper:has(img)) button');
       await until('別の画像と拡大ボタンの復帰', src => {
         const img = document.querySelector('#game-2 .main-media img');
-        return img?.src === src && img.naturalWidth > 0 && document.querySelector('#game-2 .gallery-zoom')?.checkVisibility();
-      }, first.href);
+        return img?.currentSrc === src && img.naturalWidth > 0 && document.querySelector('#game-2 .gallery-zoom')?.checkVisibility();
+      }, firstPreview.href);
       await click('#game-2 .gallery-zoom');
       await click('#game-2 button[aria-label="次の画像"]');
       await until('拡大中の画像エラー', () =>
@@ -431,9 +435,9 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       await click('#game-2 .thumbnails > :nth-child(1 of .thumbnail-wrapper:has(img)) button');
       await until('動画エラーから静止画に戻る', src => {
         const gallery = document.querySelector('#game-2 .game-gallery');
-        return !gallery.querySelector('video, [role="status"]') && gallery.querySelector('.main-media img.loaded')?.src === src
+        return !gallery.querySelector('video, [role="status"]') && gallery.querySelector('.main-media img.loaded')?.currentSrc === src
           && gallery.querySelector('.gallery-zoom')?.checkVisibility();
-      }, first.href);
+      }, firstPreview.href);
     });
 
     await t.test(width + 'px で単一画像の作品と折りたたみの詳細を確認する', async t => {
@@ -477,6 +481,34 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
             && !gallery.querySelector('.gallery-zoom, dialog')
             && caption?.checkVisibility() && caption.textContent.includes(target.alt);
         }, root, target);
+      }
+    });
+  }
+
+  for (const [density, mode, filenames] of [
+    [2, '通常', ['practice.webp', 'intro-768.webp', 'street-768.webp', 'boss-768.webp']],
+    [3, '通常', ['practice.webp', 'intro-1281.webp', 'street-1281.webp', 'boss-1280.webp']],
+    [2, 'WebP 非対応', ['screenshot1.png', 'screenshot2.png', 'screenshot3.png', 'screenshot4.png']],
+  ]) {
+    await t.test('TypeGunner の 4 場面で選んだ画像だけを取得する（390px・' + density + ' 倍・' + mode + '）', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: density, mobile: true });
+      const pageUrl = url + '?typegunner=' + density + '-' + encodeURIComponent(mode);
+      const requests = await trackRequests(t, pageUrl);
+      if (mode === 'WebP 非対応') {
+        await send('Emulation.setDisabledImageTypes', { imageTypes: ['webp'] });
+        t.after(() => send('Emulation.setDisabledImageTypes', { imageTypes: [] }));
+      }
+      await navigate(() => send('Page.navigate', { url: pageUrl + '#game-2' }));
+      await expectSection('#game-2', '#game-2 .card-title', '#game-2 .thumbnails');
+      const expected = [];
+      for (const [index, filename] of filenames.entries()) {
+        if (index > 0) await click(`#game-2 .thumbnails button[aria-label="${stills[index].alt}"]`);
+        await until(filename, src => document.querySelector('#game-2 .main-media img.loaded')?.currentSrc === src,
+          typegunnerImages.href + filename);
+        expected.push(typegunnerImages.pathname + filename);
+        const frames = [...requests].filter(path => path.startsWith(typegunnerImages.pathname) && !path.includes('/thumb-'));
+        assert.deepEqual(frames, expected, '別の場面やサイズ、動画を同時に取得しない');
       }
     });
   }

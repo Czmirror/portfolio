@@ -45,10 +45,10 @@
         "imageSrc": "./assets/image/portfolio/typegunner/screenshot1.png",
         "screenshots": [
             { "type": "video", "src": "./assets/image/portfolio/typegunner/movie.mp4" },
-            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot1.png", "thumbnailSrc": "./assets/image/portfolio/typegunner/thumb-1.webp", "alt": "指ごとに色分けされたキーボードでの練習" },
-            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot2.png", "thumbnailSrc": "./assets/image/portfolio/typegunner/thumb-2.webp", "alt": "登場人物と物語の導入シーン" },
-            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot3.png", "thumbnailSrc": "./assets/image/portfolio/typegunner/thumb-3.webp", "alt": "敵とドラム缶に表示された単語を打つ市街戦" },
-            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot4.png", "thumbnailSrc": "./assets/image/portfolio/typegunner/thumb-4.webp", "alt": "マリーと対峙するボス戦" }
+            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot1.png", "thumbnailSrc": "./assets/image/portfolio/typegunner/thumb-1.webp", "previewSrcSet": "./assets/image/portfolio/typegunner/practice.webp 1280w", "alt": "指ごとに色分けされたキーボードでの練習" },
+            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot2.png", "thumbnailSrc": "./assets/image/portfolio/typegunner/thumb-2.webp", "previewSrcSet": "./assets/image/portfolio/typegunner/intro-768.webp 768w, ./assets/image/portfolio/typegunner/intro-1281.webp 1281w", "alt": "登場人物と物語の導入シーン" },
+            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot3.png", "thumbnailSrc": "./assets/image/portfolio/typegunner/thumb-3.webp", "previewSrcSet": "./assets/image/portfolio/typegunner/street-768.webp 768w, ./assets/image/portfolio/typegunner/street-1281.webp 1281w", "alt": "敵とドラム缶に表示された単語を打つ市街戦" },
+            { "type": "image", "src": "./assets/image/portfolio/typegunner/screenshot4.png", "thumbnailSrc": "./assets/image/portfolio/typegunner/thumb-4.webp", "previewSrcSet": "./assets/image/portfolio/typegunner/boss-768.webp 768w, ./assets/image/portfolio/typegunner/boss-1280.webp 1280w", "alt": "マリーと対峙するボス戦" }
         ],
         "musicNote": "Sunoを活用してゲーム用の楽曲を制作し、ゲーム内に組み込んでいます。"
     },
