@@ -83,16 +83,20 @@
 </head>
 <body>
 <!-- Navigation Menu -->
-<nav class="navbar is-transparent is-fixed-top">
+<nav class="navbar is-transparent is-fixed-top" aria-label="メイン">
     <div class="navbar-brand">
-        <a class="navbar-item" href="#home">
-            <img src="./assets/image/logo_Cz_mirror.png" alt="Cz_mirror" width="614" height="189">
+        <a class="navbar-item" href="#home" aria-label="Cz_mirror ホーム">
+            <picture>
+                <source type="image/svg+xml" srcset="./assets/image/cz-mirror.svg">
+                <img src="./assets/image/logo_Cz_mirror.png" alt="Cz_mirror" width="162" height="36">
+            </picture>
         </a>
         <button type="button" class="navbar-burger burger" data-target="navbarMenu"
                 aria-label="ナビゲーションメニュー" aria-controls="navbarMenu" aria-expanded="false">
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
-            <span aria-hidden="true"></span>
+            <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path class="menu-open-icon" d="M3 6h18M3 12h18M3 18h18"/>
+                <path class="menu-close-icon" d="m5 5 14 14M19 5 5 19"/>
+            </svg>
         </button>
     </div>
     <div id="navbarMenu" class="navbar-menu">
