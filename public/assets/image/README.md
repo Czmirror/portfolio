@@ -22,6 +22,24 @@ cwebp -metadata all -m 6 -sharp_yuv -q 90 portfolio/typegunner/screenshot3.png -
 cwebp -metadata all -z 9 portfolio/typegunner/screenshot1.png -o portfolio/typegunner/practice.webp
 ```
 
+### トップページのギャラリー
+
+2026-12-28 に同じ条件で、掲載中のスクリーンショットから幅 320px のサムネイルを作った。作品ごとの `portfolio/` 配下のフォルダで、`screenshotN.png` に対して `thumb-N.webp` を使う。メイン表示と拡大には元の PNG を使う。
+
+| フォルダと番号 | 元画像の参照コミット | 元の寸法 | サムネイルの寸法 | サムネイルの合計バイト数 |
+| --- | --- | --- | --- | --- |
+| rayser の 1、2、5、7 | 1、2 は 6ce9e60、5、7 は 11def58 | 1920 × 1080 | 320 × 180 | 83,994 |
+| typegunner の 1、2、3、4 | 7384a16 | 1、4 は 1280 × 720、2、3 は 1281 × 718 | 320 × 180 | 49,626 |
+
+このディレクトリで cwebp 1.2.2 を使って書き出す。XMP を引き継ぎ、縦のサイズは自動計算する。
+
+```sh
+for src in portfolio/rayser/screenshot[1257].png portfolio/typegunner/screenshot[1234].png; do
+  number=${src##*screenshot}
+  cwebp -quiet -metadata all -m 6 -sharp_yuv -q 86 -resize 320 0 "$src" -o "${src%/*}/thumb-${number%.png}.webp"
+done
+```
+
 ## Cz_mirror のロゴとファビコン
 
 2026-12-28 にサイト運営者から提供されたロゴデザインを基に、OpenAI Codex で SVG の図形を記述した。提供された見本は会話の添付資料に残し、公開ファイルには含めていない。運営者が選んだ 01 案と丸形マークをこのサイトで使用する。第三者の素材やフォントは使用していない。
