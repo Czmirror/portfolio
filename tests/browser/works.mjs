@@ -454,6 +454,12 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       for (const name of ['ストーリー', '早撃ち', 'タイピング練習', 'スコアアタック']) {
         assert.ok(modes.some(mode => mode.includes(name)), name + 'の表示');
       }
+      const rankedModes = await evaluate(() => Array.from(document.querySelectorAll('.game-modes > div'))
+        .filter(mode => mode.querySelector('.game-ranking')?.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+        .map(mode => mode.querySelector('dt').innerText));
+      assert.equal(rankedModes.length, 2);
+      assert.match(rankedModes[0], /早撃ち/);
+      assert.match(rankedModes[1], /スコアアタック/);
     });
   }
 

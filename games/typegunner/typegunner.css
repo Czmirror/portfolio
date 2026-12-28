@@ -6,6 +6,7 @@
     --game-heading: clamp(1.5rem, 2.4vw, 2rem);
     --game-title: clamp(2.25rem, 5.3vw, 4.5rem);
     --game-target: 2.75rem;
+    --game-ranking-color: #f2cc89;
     padding-inline: var(--page-gutter);
     line-height: 1.8;
 }
@@ -57,6 +58,10 @@
     text-wrap: balance;
 }
 
+.game-intro span {
+    display: inline-block;
+}
+
 .typegunner :is(h1, h2) {
     font-size: var(--game-heading);
     font-weight: 750;
@@ -99,6 +104,8 @@
 }
 
 .game-modes > div {
+    display: flex;
+    flex-direction: column;
     padding: var(--game-inset);
     border: 1px solid var(--color-border);
     border-radius: var(--surface-radius);
@@ -117,18 +124,30 @@
     color: var(--color-text);
 }
 
-.game-modes svg {
+.game-modes dt svg {
     grid-row: span 2;
     width: 2rem;
     height: 2rem;
     color: var(--color-accent);
 }
 
-.game-modes span {
+.game-modes dt span {
     font-size: var(--label-size);
     letter-spacing: var(--showcase-label-spacing);
     text-transform: uppercase;
     color: var(--color-accent);
+}
+
+.game-ranking {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin-top: auto;
+    padding-top: 0.75rem;
+    color: var(--game-ranking-color);
+    font-size: var(--meta-size);
+    line-height: 1.5;
+    font-weight: 600;
 }
 
 .game-tip {
@@ -162,6 +181,29 @@
 @media (max-width: 599px) {
     .game-play { text-align: center; }
     .game-play .button { width: 100%; }
+
+    /* 1 列のときは枠と余白を共有し、モードを続けて読めるようにする。 */
+    .game-modes {
+        gap: 0;
+        padding-inline: var(--game-inset);
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--surface-radius);
+    }
+
+    .game-modes > div {
+        padding-inline: 0;
+        background: none;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .game-modes > div + div {
+        border-top: 1px solid var(--color-border);
+    }
+
+    .game-modes dt { margin-bottom: 0.5rem; }
+    .game-ranking { padding-top: 0.5rem; }
 }
 
 @media (min-width: 600px) {
