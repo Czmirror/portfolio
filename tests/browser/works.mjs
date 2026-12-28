@@ -127,6 +127,12 @@ function browserActions(send) {
     }, root + ' ' + selector, src);
 
     await expectImage('.main-media img', first);
+    assert.ok(await evaluate(root => {
+      const gallery = document.querySelector(root);
+      const image = gallery.querySelector('.main-media').getBoundingClientRect();
+      const zoom = gallery.querySelector('.gallery-zoom').getBoundingClientRect();
+      return zoom.top >= image.bottom - 1 && zoom.height >= 44 && zoom.width >= 44 && zoom.right <= image.right + 1;
+    }, root), section + ' の拡大ボタンがゲーム画面に重ならず、画像の下に収まる');
     await click(root + ' .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
     await expectImage('.main-media img', second);
     await click(root + ' .gallery-zoom');
@@ -144,7 +150,8 @@ function browserActions(send) {
         && gallery.querySelector('.thumbnail-wrapper:has([aria-pressed="true"]) img')?.src === src;
     }, root, third);
     await expectImage('.main-media img', third);
-    await click(root + ' .gallery-zoom');
+    // ボタンのほか、プレビューの中央を直接クリックしても同じ画像を開ける。
+    await click(root + ' .main-media-container');
     await expectImage('dialog[open] img', third);
     await click(root + ' button[aria-label="閉じる"]');
     await until(section + ' の閉じるボタンからの復帰', root =>
@@ -363,7 +370,62 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       assert.ok(singles.length > 0);
       for (const game of singles) await checkSingleImage(game);
     });
+
+    await t.test(width + 'px で拡大表示に非対応でもサムネイルから画像を選べる', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await setViewport();
+      // 初回描画の前に、ダイアログ自体がない環境と拡大用のメソッドだけがない環境を再現する。
+      const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', {
+        source: mobile ? 'delete window.HTMLDialogElement?.prototype.showModal' : 'delete window.HTMLDialogElement',
+      });
+      t.after(() => send('Page.removeScriptToEvaluateOnNewDocument', { identifier }));
+      await navigate(() => send('Page.navigate', { url: url + '?no-dialog#game-works' }));
+      await until('ゲーム一覧の準備', () => !!document.querySelector('#game-2 .game-gallery'));
+      for (const game of games) {
+        const [initial, target] = (game.screenshots ?? []).filter(item => item.type === 'image');
+        if (!target) continue;
+        const root = '#' + (game.sectionId || 'game-' + game.id) + ' .game-gallery';
+        await evaluate(root => document.querySelector(root).scrollIntoView({ block: 'center', behavior: 'instant' }), root);
+        await until(game.title + ' の初期画像', (root, src) =>
+          document.querySelector(root + ' .main-media img.loaded')?.getAttribute('src') === src, root, initial.src);
+        assert.ok(await evaluate(root => !document.querySelector(root).querySelector('.gallery-zoom, dialog'), root),
+          game.title + ' に使用できない拡大操作が残っています');
+        await click(root + ' .thumbnails > :nth-child(2 of .thumbnail-wrapper:has(img)) button');
+        await until(game.title + ' の選択画像と説明', (root, target) => {
+          const gallery = document.querySelector(root);
+          const img = gallery.querySelector('.main-media img');
+          const selected = gallery.querySelectorAll('.thumbnails button[aria-pressed="true"]');
+          const caption = gallery.querySelector('.gallery-caption');
+          return img?.getAttribute('src') === target.src && img.naturalWidth > 0 && img.checkVisibility({ opacityProperty: true })
+            && selected.length === 1 && selected[0].ariaLabel === target.alt
+            && !gallery.querySelector('.gallery-zoom, dialog')
+            && caption?.checkVisibility() && caption.textContent.includes(target.alt);
+        }, root, target);
+      }
+    });
   }
+
+  await t.test('320px で場面説明の長さが変わってもサムネイルが上下に動かない', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 720, deviceScaleFactor: 1, mobile: true });
+    await navigate(() => send('Page.navigate', { url: url + '?narrow#game-2' }));
+    const root = '#game-2 .game-gallery';
+    await until('TypeGunner の画像選択', root => !!document.querySelector(root + ' .thumbnails'), root);
+    // クリック位置までのページスクロールを除き、ギャラリー内での縦位置を比較する。
+    const offset = () => evaluate(root => {
+      const gallery = document.querySelector(root);
+      return gallery.querySelector('.thumbnails').getBoundingClientRect().top - gallery.getBoundingClientRect().top;
+    }, root);
+    const initial = await offset();
+    const items = media.length;
+    for (let i = 1; i <= items; i++) {
+      const button = root + ' .thumbnail-wrapper:nth-child(' + i + ') button';
+      await click(button);
+      await until('項目 ' + i + ' の選択', selector => document.querySelector(selector).ariaPressed === 'true', button);
+      assert.ok(Math.abs(await offset() - initial) <= 1, '項目 ' + i + ' でサムネイルが動きました');
+    }
+    assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320px で横にはみ出しています');
+  });
 
   await t.test('高さが限られた横向き画面でもメニューの末尾まで操作できる', async t => {
     t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
