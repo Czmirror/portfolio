@@ -183,8 +183,8 @@
 
     .game-intro > div:first-child { grid-row: 2; }
     .game-play { grid-row: 3; margin-top: var(--game-space); }
-    .game-intro img { grid-area: 1 / 2 / -1 / 3; }
-    .game-making img { grid-area: 1 / 1; }
+    .game-intro picture { grid-area: 1 / 2 / -1 / 3; }
+    .game-making picture { grid-area: 1 / 1; }
 }
 
 @media (min-width: 1200px) {

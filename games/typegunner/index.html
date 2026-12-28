@@ -34,8 +34,14 @@
                     <h1>TypeGunner</h1>
                     <p>単語をローマ字で打って、敵より先に撃とう。90年代アーケード風のタイピングゲームです。</p>
                 </div>
-                <img class="main-media" src="/assets/image/portfolio/typegunner/screenshot3.png" width="1281" height="718"
-                     alt="TypeGunnerの市街戦。敵とドラム缶の上に入力する単語が表示されている">
+                <picture>
+                    <source type="image/webp"
+                            srcset="/assets/image/portfolio/typegunner/street-768.webp 768w,
+                                    /assets/image/portfolio/typegunner/street-1281.webp 1281w"
+                            sizes="(min-width: 960px) min(47vw, 662px), (min-width: 400px) 88vw, calc(100vw - 48px)">
+                    <img class="main-media" src="/assets/image/portfolio/typegunner/screenshot3.png" width="1281" height="718"
+                         fetchpriority="high" alt="TypeGunnerの市街戦。敵とドラム缶の上に入力する単語が表示されている">
+                </picture>
                 <div class="game-play">
                     <a class="button hero-primary-action" href="https://unityroom.com/games/typegunner">
                         unityroomで無料で遊ぶ
@@ -86,8 +92,11 @@
                     <p>2026年4月30日の公開後は、プレイヤーの感想をもとに、キーボードでコンティニューできるようにし、難易度を下げて再開できる選択肢も追加しました。</p>
                     <a class="store-link" href="https://note.com/cz_mirror/n/n7170853297a1">制作の経緯と公開後の改善をnoteで読む</a>
                 </div>
-                <img class="main-media" src="/assets/image/portfolio/typegunner/screenshot1.png" width="1280" height="720"
-                     loading="lazy" alt="タイピング練習ではキーボードを指ごとに色分けして表示">
+                <picture>
+                    <source type="image/webp" srcset="/assets/image/portfolio/typegunner/practice.webp">
+                    <img class="main-media" src="/assets/image/portfolio/typegunner/screenshot1.png" width="1280" height="720"
+                         loading="lazy" alt="タイピング練習ではキーボードを指ごとに色分けして表示">
+                </picture>
             </section>
         </article>
     </main>
