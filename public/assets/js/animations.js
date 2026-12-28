@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     const slideInElements = document.querySelectorAll('.slide-in');
-    const navbarBurgers = Array.prototype.slice.call(document.querySelectorAll('.navbar-burger'), 0);
+    const navbarBurgers = document.querySelectorAll('.navbar-burger');
 
     function checkSlideIn() {
         if (prefersReducedMotion) {
@@ -59,9 +59,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             navigationFrame = null;
-            if (!target.hasAttribute('tabindex')) {
-                target.setAttribute('tabindex', '-1');
-            }
             target.focus({ preventScroll: true });
         }
 
@@ -72,6 +69,31 @@ document.addEventListener('DOMContentLoaded', function () {
     for (const eventName of ['wheel', 'touchstart', 'keydown', 'popstate']) {
         window.addEventListener(eventName, stopNavigationScroll, { passive: true });
     }
+
+    function setMenuOpen(burger, open) {
+        const panel = document.getElementById(burger.dataset.target);
+        if (!panel) return;
+        burger.classList.toggle('is-active', open);
+        panel.classList.toggle('is-active', open);
+        burger.setAttribute('aria-expanded', String(open));
+    }
+
+    navbarBurgers.forEach(burger => {
+        const navbar = burger.closest('.navbar');
+        const isOpen = () => burger.getAttribute('aria-expanded') === 'true';
+        burger.addEventListener('click', () => setMenuOpen(burger, !isOpen()));
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && isOpen()) {
+                setMenuOpen(burger, false);
+                burger.focus();
+            }
+        });
+        // Tab で本文に進んだときに、開いたメニューで移動先を隠さない。
+        document.addEventListener('focusin', event => {
+            if (isOpen() && !navbar.contains(event.target)) setMenuOpen(burger, false);
+        });
+        window.matchMedia('(min-width: 1024px)').addEventListener('change', () => setMenuOpen(burger, false));
+    });
 
     document.querySelectorAll('.navbar a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', event => {
@@ -88,15 +110,16 @@ document.addEventListener('DOMContentLoaded', function () {
             target.classList.add('visible');
             target.querySelectorAll('.slide-in').forEach(element => element.classList.add('visible'));
 
-            navbarBurgers.forEach(burger => {
-                if (burger.getAttribute('aria-expanded') === 'true') {
-                    burger.click();
-                }
-            });
+            navbarBurgers.forEach(burger => setMenuOpen(burger, false));
 
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                return;
+            if (!target.hasAttribute('tabindex')) {
+                target.setAttribute('tabindex', '-1');
             }
+            // キーボードではスクロール中に Tab を押しても移動先の続きから操作できるようにする。
+            const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduceMotion || event.detail === 0) target.focus({ preventScroll: true });
+            if (reduceMotion) return;
+
             event.preventDefault();
             if (window.location.hash !== hash) {
                 window.history.pushState(null, '', hash);
@@ -104,20 +127,4 @@ document.addEventListener('DOMContentLoaded', function () {
             scrollToSection(target);
         });
     });
-
-    // Toggle the navbar menu on mobile
-    if (navbarBurgers.length > 0) {
-        navbarBurgers.forEach(function (el) {
-            el.addEventListener('click', function () {
-                const target = document.getElementById(el.dataset.target);
-                if (!target) {
-                    return;
-                }
-
-                const isExpanded = el.classList.toggle('is-active');
-                target.classList.toggle('is-active', isExpanded);
-                el.setAttribute('aria-expanded', String(isExpanded));
-            });
-        });
-    }
 });

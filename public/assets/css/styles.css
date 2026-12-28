@@ -1614,7 +1614,9 @@ html:has(.gallery-dialog[open]) {
 }
 
 .navbar-brand .navbar-item {
-    padding-inline: 0;
+    align-self: center;
+    margin-inline-start: -0.5rem;
+    padding-inline: 0.5rem;
     border-radius: var(--control-radius);
 }
 
@@ -1691,7 +1693,8 @@ html:has(.gallery-dialog[open]) {
         display: none;
     }
 
-    .navbar-menu {
+    .navbar.is-fixed-top .navbar-menu {
+        max-height: calc(100vh - var(--nav-height));
         max-height: calc(100dvh - var(--nav-height));
         overflow-y: auto;
         border-top: 1px solid var(--color-border);
