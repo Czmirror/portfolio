@@ -1,4 +1,4 @@
-// Pages 用ビルドを一時配信し、制作実績への移動と画像の操作を Chrome で確認する。
+// Pages 用ビルドを一時配信し、ページ内の操作と表示を Chrome で確認する。
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -61,10 +61,54 @@ function browserActions(send) {
     }, hash, heading, body);
     assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash + ' が横にはみ出しています');
   }
-  async function press(key, windowsVirtualKeyCode) {
+  async function press(key, windowsVirtualKeyCode, { shift = false } = {}) {
     for (const type of ['keyDown', 'keyUp']) {
-      await send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode });
+      // ボタンの Enter 操作には、キーの押下とともに改行文字を送る。
+      const text = type === 'keyDown' && key === 'Enter' ? '\r' : undefined;
+      await send('Input.dispatchKeyEvent', { type, key, text, code: key, windowsVirtualKeyCode, modifiers: shift ? 8 : 0 });
     }
+  }
+
+  async function checkHeader(mobile) {
+    const expectFocus = async selector => {
+      assert.ok(await evaluate(selector => document.activeElement.matches(selector), selector), '操作位置 ' + selector);
+    };
+    await press('Tab', 9);
+    await expectFocus('.navbar-brand a[href="#home"]');
+    assert.ok(await evaluate(() => {
+      const brand = document.activeElement;
+      const img = brand.querySelector('img');
+      const ring = getComputedStyle(brand);
+      return brand.ariaLabel?.includes('Cz_mirror') && brand.ariaLabel.includes('ホーム')
+        && img.currentSrc === new URL('./assets/image/cz-mirror.svg', document.baseURI).href
+        && img.naturalWidth === 180 && img.naturalHeight === 36
+        && img.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+        && brand.offsetHeight >= 44 && ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) >= 2;
+    }), 'ロゴの読み込み・リンク名・操作領域・フォーカス枠');
+
+    if (mobile) {
+      await press('Tab', 9);
+      await expectFocus('.navbar-burger[aria-expanded="false"]');
+      await press('Enter', 13);
+      await expectFocus('.navbar-burger[aria-expanded="true"]');
+      assert.ok(await evaluate(() => document.querySelector('#navbarMenu').checkVisibility()));
+      await press('Tab', 9);
+      await expectFocus('#navbarMenu a[href="#home"]');
+      await press('Escape', 27);
+      await expectFocus('.navbar-burger[aria-expanded="false"]');
+      assert.ok(await evaluate(() => !document.querySelector('#navbarMenu').checkVisibility()));
+      await press('Tab', 9, { shift: true });
+      await expectFocus('.navbar-brand a');
+    }
+
+    // 固定ヘッダーにフォーカスを残して本文をスクロールし、途中から先頭に戻る。
+    await evaluate(() => document.querySelector('#about').scrollIntoView({ behavior: 'instant' }));
+    assert.ok(await evaluate(() => scrollY > 0));
+    await press('Enter', 13);
+    assert.ok(await evaluate(() => location.hash === '#home' && scrollY <= 1), 'Enter で直ちに先頭へ戻る');
+    await expectFocus('#home');
+    await press('Tab', 9);
+    await expectFocus('#home .hero-primary-action');
   }
 
   async function checkGallery(section) {
@@ -138,10 +182,10 @@ function browserActions(send) {
       await until(game.title + ' を閉じる', selector => !document.querySelector(selector + ' details[open]'), section);
     }
   }
-  return { evaluate, until, click, expectSection, checkGallery, checkSingleImage };
+  return { evaluate, until, click, press, expectSection, checkHeader, checkGallery, checkSingleImage };
 }
 
-test('公開用の制作実績', { timeout: 120000 }, async t => {
+test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
   const site = await preview({
     configFile: false, base: '/portfolio/',
     preview: {
@@ -153,7 +197,7 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
   t.after(() => new Promise(resolve => site.httpServer.close(resolve)));
   const url = 'http://127.0.0.1:' + site.httpServer.address().port + '/portfolio/';
   const { send, pageErrors, navigate } = await launchChrome(t);
-  const { evaluate, until, click, expectSection, checkGallery, checkSingleImage } = browserActions(send);
+  const { evaluate, until, click, press, expectSection, checkHeader, checkGallery, checkSingleImage } = browserActions(send);
 
   const media = games.find(game => game.id === 2).screenshots;
   const movie = new URL(media.find(item => item.type === 'video').src, url);
@@ -161,12 +205,17 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
   await send('Network.enable');
 
   for (const [width, height, mobile] of [[1360, 900, false], [390, 844, true]]) {
-    await t.test(width + 'px でメニューから作品を選び、詳細から戻って再読み込みする', async t => {
-      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    // サブテストの登録時に次の画面幅で上書きしないよう、実行時に切り替える。
+    async function setViewport() {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
       await send('Emulation.setEmulatedMedia', {
         features: [{ name: 'prefers-reduced-motion', value: mobile ? 'reduce' : 'no-preference' }],
       });
+    }
+
+    await t.test(width + 'px でメニューから作品を選び、詳細から戻って再読み込みする', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await setViewport();
       await navigate(() => send('Page.navigate', { url }));
       await until('制作実績と固定メニューの準備', url => location.href === url
         && document.querySelector('#game-2') && getComputedStyle(document.querySelector('.navbar')).position === 'fixed', url);
@@ -200,6 +249,37 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       await navigate(() => send('Page.reload'));
       assert.notEqual(await evaluate(() => performance.timeOrigin), previous, '再読み込み後の新しいページ');
       await expectTypeGunner();
+    });
+
+    await t.test(width + 'px でキーボードからヘッダーを操作し、ロゴからホームに戻る', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await setViewport();
+      await navigate(() => send('Page.navigate', { url: url + '?header' }));
+      assert.deepEqual(await evaluate(() => [innerWidth, matchMedia('(prefers-reduced-motion: reduce)').matches]),
+        [width, mobile], '画面幅と動きを減らす設定');
+      await checkHeader(mobile);
+    });
+
+    await t.test(width + 'px でフッターのロゴ、キャッチコピー、ライセンスを表示する', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await setViewport();
+      await navigate(() => send('Page.navigate', { url: url + '?footer' }));
+      await evaluate(() => document.querySelector('footer').scrollIntoView({ block: 'end', behavior: 'instant' }));
+      await until('ヘッダーと同じロゴの読み込み', () => {
+        const logo = document.querySelector('footer img');
+        return logo?.naturalWidth > 0 && logo.currentSrc === document.querySelector('.navbar-brand img').currentSrc;
+      });
+      assert.ok(await evaluate(() => {
+        const footer = document.querySelector('footer');
+        const tagline = footer.querySelector('.footer-tagline');
+        const license = footer.querySelector('a[href*="opensource.org"]');
+        return tagline?.textContent === 'Create Beyond Yourself.' && license?.textContent === 'MIT'
+          && [footer.querySelector('img'), tagline, license].every(item => {
+            const rect = item.getBoundingClientRect();
+            return item.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+              && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+          });
+      }), 'フッターの内容が画面内に収まる');
     });
 
     await t.test(width + 'px で画像を選択・拡大し、閉じても選択と操作位置を保つ', async t => {
@@ -284,4 +364,22 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       for (const game of singles) await checkSingleImage(game);
     });
   }
+
+  await t.test('高さが限られた横向き画面でもメニューの末尾まで操作できる', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 568, height: 260, deviceScaleFactor: 1, mobile: true });
+    await navigate(() => send('Page.navigate', { url: url + '?landscape' }));
+    await click('.navbar-burger');
+    const items = await evaluate(() => document.querySelectorAll('#navbarMenu a').length);
+    for (let i = 0; i < items; i++) await press('Tab', 9);
+    await until('お問い合わせのリンク全体が画面内に入る', () => {
+      const link = document.activeElement;
+      const bounds = link.getBoundingClientRect();
+      return link.matches('#navbarMenu a[href="#contact"]') && bounds.bottom <= innerHeight
+        && bounds.top >= document.querySelector('.navbar-brand').getBoundingClientRect().bottom;
+    });
+    await press('Tab', 9);
+    assert.ok(await evaluate(() => document.activeElement.matches('.hero-primary-action')
+      && !document.querySelector('#navbarMenu').checkVisibility()), 'メニューを閉じて本文に進む');
+  });
 });

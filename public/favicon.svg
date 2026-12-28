@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Cz_mirror</title>
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2=".75" y2="1">
+      <stop stop-color="#76b7ea"/>
+      <stop offset="1" stop-color="#e8f1f9"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="#102940"/>
+  <path fill="#f0f6fb" d="M39 19l-3.6 4.5A12 12 0 1 0 37 39l-6.8 10H26A17.5 17.5 0 1 1 39 19Z"/>
+  <path stroke="#e5f3ff" stroke-width="2.5" d="M46 11 31 38"/>
+  <path fill="url(#steel)" d="M42 24h14L43 44h11l-4 5H33l13.5-20H39Z"/>
+</svg>

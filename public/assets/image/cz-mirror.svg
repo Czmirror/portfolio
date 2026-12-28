@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="36" viewBox="0 0 180 36">
+  <title>Cz_mirror</title>
+  <defs>
+    <linearGradient id="ink" x2="0.8" y2="1">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".64" stop-color="#eaf2fa"/>
+      <stop offset="1" stop-color="#9aadc2"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#619ccc"/>
+      <stop offset=".45" stop-color="#96cff4"/>
+      <stop offset="1" stop-color="#e8f1f9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(.6 .7) scale(.102)">
+    <path fill="url(#ink)" d="M250 69 227 101C171 40 42 62 42 170c0 90 115 146 211 67l-46 71h-60C65 308 2 248 2 170 2 91 66 29 147 29c43 0 78 13 103 40Z"/>
+    <path fill="none" stroke="#e5f3ff" stroke-width="12" d="M318 2 183 229"/>
+    <path fill="url(#steel)" d="M273 109h142L287 275h131l-28 33H226l116-162h-91Z"/>
+  </g>
+  <g transform="translate(52 8.8) scale(.197 .235)" fill="none" stroke="#f0f6fb" stroke-width="11.5">
+    <path d="M72 6H27C13 6 6 14 6 27v24c0 13 8 21 21 21h45"/>
+    <path fill="#f0f6fb" stroke="none" d="M95 24h48v9l-32 33h32v11H94v-9l32-33H95Z"/>
+    <path d="M168 72h52" stroke="#78dce8"/>
+    <path d="M257 77V46c0-10 6-16 16-16h38c10 0 16 6 16 16v31M292 30v47"/>
+    <path d="M365 24v53M365 4v11"/>
+    <path d="M404 77V46c0-10 6-16 16-16h15M461 77V46c0-10 6-16 16-16h15M603 77V46c0-10 6-16 16-16h15"/>
+    <rect x="518" y="30" width="47" height="42" rx="15"/>
+  </g>
+</svg>
