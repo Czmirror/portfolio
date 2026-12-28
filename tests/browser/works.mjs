@@ -106,7 +106,39 @@ function browserActions(send) {
     await until(section + ' の閉じるボタンからの復帰', root =>
       !document.querySelector(root + ' dialog[open]') && document.activeElement === document.querySelector(root + ' .gallery-zoom'), root);
   }
-  return { evaluate, until, click, expectSection, checkGallery };
+  async function checkSingleImage(game) {
+    const section = '#' + (game.sectionId || 'game-' + game.id);
+    const summary = section + ' summary';
+    const compact = await evaluate(selector => document.querySelector(selector)?.classList.contains('other-game'), section);
+    if (compact) {
+      await click(summary);
+      await until(game.title + ' の詳細', selector => !!document.querySelector(selector + ' details[open]'), section);
+    }
+    await evaluate(selector => document.querySelector(selector + ' .game-gallery')
+      .scrollIntoView({ block: 'center', behavior: 'instant' }), section);
+    await until(game.title + ' の作品画像', (selector, src) => {
+      const img = document.querySelector(selector + ' .game-gallery img');
+      return img?.getAttribute('src') === src && img.naturalWidth > 0 && img.checkVisibility({ opacityProperty: true });
+    }, section, game.screenshots[0].src);
+    assert.ok(await evaluate(selector => {
+      const gallery = document.querySelector(selector + ' .game-gallery');
+      return !gallery.querySelector('button, dialog, .thumbnails, .gallery-caption')
+        && document.documentElement.scrollWidth <= innerWidth;
+    }, section), game.title + ' の単一画像に不要な操作や横はみ出しがある');
+    if (compact) {
+      assert.ok(await evaluate(selector => {
+        const card = document.querySelector(selector + ' .store-card');
+        const bounds = card.getBoundingClientRect();
+        const copy = card.querySelector('.game-overview').getBoundingClientRect();
+        return copy.left >= bounds.left && copy.right <= bounds.right && card.scrollWidth <= card.clientWidth;
+      }, section), game.title + ' の本文が詳細枠からはみ出しています');
+      assert.equal(await evaluate(selector => document.querySelector(selector + ' .work-primary-link')?.getAttribute('href'),
+        section), game.demoLinks[0].url, game.title + ' のプレイ先');
+      await click(summary);
+      await until(game.title + ' を閉じる', selector => !document.querySelector(selector + ' details[open]'), section);
+    }
+  }
+  return { evaluate, until, click, expectSection, checkGallery, checkSingleImage };
 }
 
 test('公開用の制作実績', { timeout: 120000 }, async t => {
@@ -121,7 +153,7 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
   t.after(() => new Promise(resolve => site.httpServer.close(resolve)));
   const url = 'http://127.0.0.1:' + site.httpServer.address().port + '/portfolio/';
   const { send, pageErrors, navigate } = await launchChrome(t);
-  const { evaluate, until, click, expectSection, checkGallery } = browserActions(send);
+  const { evaluate, until, click, expectSection, checkGallery, checkSingleImage } = browserActions(send);
 
   const media = games.find(game => game.id === 2).screenshots;
   const movie = new URL(media.find(item => item.type === 'video').src, url);
@@ -178,7 +210,7 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       await checkGallery('#game-2');
     });
 
-    await t.test(width + 'px で動画を必要な時だけ読み込み、画像の失敗から復帰する', async t => {
+    await t.test(width + 'px で動画の取得時期と、画像・動画の読込失敗からの復帰を確認する', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
       // 前の画面から遅れて届いた動画の分割要求を混ぜない。
       const pageUrl = url + '?media=' + width;
@@ -230,6 +262,26 @@ test('公開用の制作実績', { timeout: 120000 }, async t => {
       await click('#game-2 button[aria-label="閉じる"]');
       await until('選択中のサムネイルへの復帰', () =>
         document.activeElement.matches('#game-2 .thumbnails [aria-pressed="true"]'));
+
+      await send('Network.setBlockedURLs', { urls: [movie.href] });
+      await click(videoButton);
+      await until('動画エラーの表示', () =>
+        !!document.querySelector('#game-2 .lazy-video-container [role="status"]')?.checkVisibility());
+      await click('#game-2 .thumbnails > :nth-child(1 of .thumbnail-wrapper:has(img)) button');
+      await until('動画エラーから静止画に戻る', src => {
+        const gallery = document.querySelector('#game-2 .game-gallery');
+        return !gallery.querySelector('video, [role="status"]') && gallery.querySelector('.main-media img.loaded')?.src === src
+          && gallery.querySelector('.gallery-zoom')?.checkVisibility();
+      }, first.href);
+    });
+
+    await t.test(width + 'px で単一画像の作品と折りたたみの詳細を確認する', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await navigate(() => send('Page.navigate', { url: url + '?covers#chikenrunv2' }));
+      await expectSection('#chikenrunv2', '#chikenrunv2 .card-title', '#chikenrunv2 .game-gallery');
+      const singles = games.filter(game => game.screenshots?.length === 1 && game.screenshots[0].type === 'image');
+      assert.ok(singles.length > 0);
+      for (const game of singles) await checkSingleImage(game);
     });
   }
 });

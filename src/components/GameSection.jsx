@@ -30,7 +30,7 @@ const GameSection = ({
 
     const gameDetails = (
         <div className={compact ? "store-card card" : "featured-game-content"}>
-            <div className={compact ? "columns" : "featured-game-layout"}>
+            <div className={compact ? "other-game-layout" : "featured-game-layout"}>
                 {!compact && (
                     <header>
                         <p className="featured-games-label">
@@ -41,11 +41,11 @@ const GameSection = ({
                     </header>
                 )}
                 {/* 左カラム：メインメディアとサムネイル */}
-                <div className={compact ? "column is-half" : "featured-game-media"}>
+                <div className={compact ? "other-game-media" : "featured-game-media"}>
                     <GameGallery title={title} imageSrc={imageSrc} screenshots={screenshots} />
                 </div>
                 {/* 右カラム：ゲーム概要 */}
-                <div className={compact ? "column is-half" : undefined}>
+                <div>
                     <div className="game-overview">
                         <h4 className={compact ? "title is-4 card-subtitle mt0" : "is-sr-only"}>作品概要</h4>
                         <p className="about-content" dangerouslySetInnerHTML={{ __html: about }}></p>
@@ -61,11 +61,11 @@ const GameSection = ({
                                 <ul>
                                     {demoLinks.map((link, index) => (
                                         <li key={link.url}>
-                                            {index === 0 && !compact ? (
+                                            {index === 0 ? (
                                                 <WorkLink link={link} title={title} />
                                             ) : (
-                                                <a href={link.url} className={index === 0 ? "store-link game-play-link" : "store-link"} target="_blank" rel="noopener noreferrer">
-                                                    {index === 0 ? `無料で遊ぶ：${link.text}` : link.text}
+                                                <a href={link.url} className="store-link" target="_blank" rel="noopener noreferrer">
+                                                    {link.text}
                                                 </a>
                                             )}
                                         </li>
