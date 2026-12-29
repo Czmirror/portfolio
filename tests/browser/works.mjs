@@ -487,6 +487,63 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     });
   }
 
+  for (const width of [1360, 320]) {
+    await t.test(width + 'px で相談例から料金の詳細を開閉し、お問い合わせに進める', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: width === 320 });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await navigate(() => send('Page.navigate', { url: url + '?consultation=' + width }));
+      await until('相談案内の準備', () => !!document.querySelector('#consultation'));
+      await click('#home a[href="#consultation"]');
+      await expectSection('#consultation', '#consultation h2', '.consultation-examples dd');
+      assert.ok(await evaluate(() => document.querySelector('#support-flow .consultation-steps li')
+        ?.checkVisibility({ opacityProperty: true, visibilityProperty: true })), 'ご相談の流れの表示');
+
+      await press('Tab', 9);
+      await until('閉じた料金詳細にフォーカスが移る', () =>
+        document.activeElement.matches('.pricing-details:not([open]) > summary:focus-visible')
+        && document.activeElement.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+      await press('Enter', 13);
+      await until('料金詳細の展開', () => document.querySelector('.pricing-details[open] .pricing-full-list')
+        ?.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+      assert.ok(await evaluate(() => {
+        const examples = [...document.querySelectorAll('.pricing-examples > div')];
+        const rows = [...document.querySelectorAll('.pricing-full-list > div')];
+        const visible = amount => amount?.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+          && amount.innerText.trim().length > 0;
+        return examples.length > 0 && rows.length > examples.length
+          && rows.every(row => visible(row.querySelector('.pricing-amount')))
+          && examples.every(example => visible(example.querySelector('dd')) && rows.some(row =>
+            row.querySelector('dt').innerText === example.querySelector('dt').innerText
+            && row.querySelector('.pricing-amount').innerText === example.querySelector('dd').innerText));
+      }), '費用の例と詳細で項目と金額が一致する');
+      assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '料金詳細が横にはみ出しています');
+      // ページ全体は収まっても、拡大した文字が項目の枠から隣の金額へはみ出すことがある。
+      assert.ok(await evaluate(() => {
+        const root = document.documentElement;
+        const original = root.style.fontSize;
+        root.style.fontSize = '200%';
+        try {
+          const entries = document.querySelectorAll(
+            '.consultation-steps li, .pricing-layout, .pricing-layout dt, .pricing-layout dd, #price-guide .consultation-footer'
+          );
+          const numbers = document.querySelectorAll('.consultation-steps li > span');
+          return [...entries].every(entry => entry.scrollWidth <= entry.clientWidth + 1)
+            && numbers.length > 0 && [...numbers].every(number => number.offsetWidth === number.offsetHeight);
+        } finally {
+          root.style.fontSize = original;
+        }
+      }), '文字を 2 倍にしても手順の番号は円形で、手順、料金、問い合わせが各欄に収まる');
+      await press('Enter', 13);
+      await until('料金詳細を閉じる', () => !document.querySelector('.pricing-details').open);
+      await press('Tab', 9);
+      assert.ok(await evaluate(() => document.activeElement.matches('.consultation-contact[href="#contact"]:focus-visible')),
+        'お問い合わせにフォーカスが移る');
+      await press('Enter', 13);
+      await expectSection('#contact', '#contact h2', '#contact .contact-guide');
+    });
+  }
+
   await t.test('320px で TypeGunner のプレイ先から遊び方へキーボードで移動できる', async t => {
     t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
     await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 720, deviceScaleFactor: 1, mobile: true });

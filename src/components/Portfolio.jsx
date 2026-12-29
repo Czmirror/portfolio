@@ -15,9 +15,40 @@ const otherGames = games.filter(game => !featuredGameIds.includes(game.id));
 const collaboration = { visible: false, title: '犯罪者隔離世界', sectionId: 'collaboration' };
 
 const consultationItems = [
-    { title: 'フォーム・小規模サイト', description: '申込フォームや、小規模なWebサイトを用意したい。' },
-    { title: 'LINEでの連絡・受付', description: 'LINEで参加者を募集したり、案内を送りやすくしたい。' },
-    { title: '集計・手作業の整理', description: '紙やExcelで行っている集計を簡単にしたい。' },
+    {
+        title: 'フォーム・小規模サイト',
+        description: '申込フォームや、小規模なWebサイトを用意したい。',
+        illustration: (
+            <>
+                <rect x="5" y="10" width="48" height="38" rx="4" />
+                <path d="M5 20h48M12 15h.5m5 0h.5M14 28h14m-14 7h10" />
+                <path className="example-highlight" d="m34 32 23 9-10 3 7 10-5 3-7-10-5 8Z" />
+            </>
+        ),
+    },
+    {
+        title: 'LINEでの連絡・受付',
+        description: 'LINEで参加者を募集したり、案内を送りやすくしたい。',
+        illustration: (
+            <>
+                <path d="M12 9h26a7 7 0 0 1 7 7v15a7 7 0 0 1-7 7H20l-10 8v-8a7 7 0 0 1-5-7V16a7 7 0 0 1 7-7Z" />
+                <path d="M14 19h21m-21 8h10" />
+                <path className="example-highlight" d="M35 26h18a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6v7l-9-7h-9a6 6 0 0 1-6-6V32a6 6 0 0 1 6-6Z" />
+                <path d="m38 38 4 4 8-8" />
+            </>
+        ),
+    },
+    {
+        title: '集計・手作業の整理',
+        description: '紙やExcelで行っている集計を簡単にしたい。',
+        illustration: (
+            <>
+                <rect x="6" y="8" width="39" height="44" rx="4" />
+                <path d="M6 18h39M16 18v34M6 28h30M6 38h15" />
+                <path className="example-highlight" d="M27 55V39h7v16zm12 0V30h7v25zm12 0V21h7v34z" />
+            </>
+        ),
+    },
 ];
 
 const supportFlow = [
@@ -96,9 +127,15 @@ const Portfolio = () => {
                         <div>
                             <h3>相談例</h3>
                             <dl className="consultation-examples">
-                                {consultationItems.map(({ title, description }) => (
+                                {consultationItems.map(({ title, description, illustration }) => (
                                     <div key={title}>
-                                        <dt>{title}</dt>
+                                        <dt>
+                                            <svg className="example-art" aria-hidden="true" viewBox="0 0 64 64"
+                                                 fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                {illustration}
+                                            </svg>
+                                            {title}
+                                        </dt>
                                         <dd>{description}</dd>
                                     </div>
                                 ))}
@@ -135,7 +172,14 @@ const Portfolio = () => {
                             <p className="section-label" aria-hidden="true">Pricing</p>
                             <h2 className="title">料金の目安</h2>
                             <p className="pricing-free">初回相談は無料</p>
-                            <p>30分程度</p>
+                            <p className="pricing-duration">
+                                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                     stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+                                    <circle cx="12" cy="12" r="9" />
+                                    <path d="M12 6v6l4 2" />
+                                </svg>
+                                30分程度
+                            </p>
                         </header>
                         <div>
                             <h3 className="pricing-examples-title">費用の例</h3>
@@ -167,7 +211,13 @@ const Portfolio = () => {
                     </div>
                     <div className="consultation-footer">
                         <p>内容と費用に合意してから制作に進みます。</p>
-                        <a className="consultation-contact" href="#contact">お問い合わせ</a>
+                        <a className="consultation-contact" href="#contact">
+                            お問い合わせ
+                            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                                 stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M12 3v17m-7-7 7 7 7-7" />
+                            </svg>
+                        </a>
                     </div>
                 </div>
             </section>
