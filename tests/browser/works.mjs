@@ -827,6 +827,33 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320px で横にはみ出しています');
   });
 
+  await t.test('1920px でヘッダーの両端が本文の幅にそろう', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 900, deviceScaleFactor: 1, mobile: false });
+    await navigate(() => send('Page.navigate', { url: url + '?wide-header' }));
+    await until('ロゴと本文の表示', () => document.querySelector('.navbar-brand img')?.naturalWidth > 0
+      && !!document.querySelector('.whats-new-section .title'));
+    assert.ok(await evaluate(() => {
+      const area = selector => document.querySelector(selector).getBoundingClientRect();
+      const content = area('.whats-new-section .title');
+      return Math.abs(area('.navbar-brand img').left - content.left) <= 1
+        && Math.abs(area('#navbarMenu a[href="#contact"]').right - content.right) <= 1;
+    }), 'ロゴの左端とお問い合わせの右端が更新履歴の幅にそろう');
+  });
+
+  await t.test('画面上部に切り欠きがあっても作品の先頭が隠れない', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47 } });
+    t.after(() => send('Emulation.setSafeAreaInsetsOverride', { insets: {} }));
+    await navigate(() => send('Page.navigate', { url: url + '?inset#game-2' }));
+    await expectSection('#game-2', '#game-2 .card-title', '#game-2 .game-overview');
+    assert.ok(await evaluate(() => document.querySelector('.navbar-brand').getBoundingClientRect().top >= 47
+      && document.querySelector('#game-2').getBoundingClientRect().top >= document.querySelector('.navbar').getBoundingClientRect().bottom),
+    'ロゴは切り欠きの下、作品はヘッダーの下に表示する');
+  });
+
   for (const width of [320, 390, 1360]) {
     await t.test(width + 'px で文字を 2 倍にしてもメニューの 5 項目を操作できる', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));

@@ -52,7 +52,7 @@
     --showcase-padding: 1.5rem;
     --showcase-label-spacing: 0.08em;
     /* 固定ナビゲーションから紹介見出しを離す仮の余白です。 */
-    --work-anchor-offset: 5rem;
+    --work-anchor-offset: calc(var(--nav-height) + 1rem);
 }
 
 .section {
@@ -1920,7 +1920,7 @@ html:has(.gallery-dialog[open]) {
 
 /* 固定ヘッダーの高さと、各リンクの移動先で確保する余白をそろえます。 */
 .navbar.is-transparent {
-    --nav-inset: min(var(--page-gutter), 8vw);
+    --nav-inset: var(--page-gutter);
     --menu-row-height: clamp(44px, 3.5rem, 80px);
     --nav-left: max(var(--nav-inset), env(safe-area-inset-left, 0px));
     --nav-right: max(var(--nav-inset), env(safe-area-inset-right, 0px));
@@ -2007,6 +2007,12 @@ html:has(.gallery-dialog[open]) {
     }
 }
 
+@media (max-width: 1023px) {
+    .navbar.is-transparent {
+        --nav-inset: min(var(--page-gutter), 8vw);
+    }
+}
+
 /* 文字だけを拡大したときも、横に並べきれないリンクはメニューに収めます。 */
 @container navigation (width < 1024px) or (width < 64rem) {
     .navbar-brand {
@@ -2042,6 +2048,7 @@ html:has(.gallery-dialog[open]) {
         max-height: calc(100dvh - var(--nav-height));
         overflow-y: auto;
         overscroll-behavior: contain;
+        scroll-padding-bottom: env(safe-area-inset-bottom, 0px);
         padding: 0.5rem var(--nav-right) max(1.25rem, env(safe-area-inset-bottom, 0px)) var(--nav-left);
         border-block: 1px solid var(--color-border);
         background: linear-gradient(125deg, var(--color-glow-cyan), transparent 65%), var(--color-page);
