@@ -827,6 +827,66 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320px で横にはみ出しています');
   });
 
+  for (const width of [320, 390, 1360]) {
+    await t.test(width + 'px で文字を 2 倍にしてもメニューの 5 項目を操作できる', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: width < 768 });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await navigate(() => send('Page.navigate', { url: url + '?menu-zoom=' + width }));
+      await until('作品の表示', () => !!document.querySelector('#game-2 .gallery-caption'));
+      await evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await click('.navbar-burger');
+      assert.ok(await evaluate(() => {
+        // スマホの innerWidth は、作品名などがはみ出すと実際の表示幅より広くなる。
+        const root = document.documentElement;
+        const button = document.querySelector('.navbar-burger');
+        const links = [...document.querySelectorAll('#navbarMenu a')];
+        const logo = document.querySelector('.navbar-brand img').getBoundingClientRect();
+        const buttonRect = button.getBoundingClientRect();
+        return root.scrollWidth <= root.clientWidth && logo.right <= buttonRect.left
+          && button.ariaExpanded === 'true' && links.length === 5 && [button, ...links].every(item => {
+            const box = item.getBoundingClientRect();
+            return box.left >= 0 && box.right <= root.clientWidth && box.width >= 44 && box.height >= 44
+              && item.scrollWidth <= item.clientWidth + 1
+              && item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+          });
+      }), 'ページの横幅、ロゴと開閉ボタンの位置、すべてのリンクの操作領域');
+      await click('.navbar-burger');
+      assert.ok(await evaluate(() => !document.querySelector('#navbarMenu').checkVisibility()), '閉じるボタンで本文に戻る');
+    });
+  }
+
+  for (const motion of ['no-preference', 'reduce']) {
+    await t.test('390px のメニューからお問い合わせに移動し、戻る・進む・再読み込みで位置を保つ（' + motion + '）', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] });
+      await navigate(() => send('Page.navigate', { url: url + '?menu=' + motion }));
+      assert.deepEqual(await evaluate(() => [innerWidth, matchMedia('(prefers-reduced-motion: reduce)').matches]),
+        [390, motion === 'reduce'], '画面幅と動きを減らす設定');
+      await until('制作実績の準備', () => !!document.querySelector('#game-2'));
+
+      const expectPortfolio = () => expectSection('#portfolio', '.work-section-heading h2', '.work-section-heading p:last-child');
+      const expectContact = () => expectSection('#contact', '#contact h2', '#contact .contact-guide');
+      for (const [id, check] of [['portfolio', expectPortfolio], ['contact', expectContact]]) {
+        await click('.navbar-burger');
+        await click('#navbarMenu a[href="#' + id + '"]');
+        await until('メニューが閉じて ' + id + ' にフォーカスが移ること', id => document.activeElement.id === id
+          && document.querySelector('.navbar-burger').ariaExpanded === 'false'
+          && !document.querySelector('#navbarMenu').checkVisibility(), id);
+        await check();
+      }
+
+      // 同じページ内の履歴移動では load が発生せず、URL の変更後もスクロールが続く。
+      await evaluate(() => history.back());
+      await expectPortfolio();
+      await evaluate(() => history.forward());
+      await expectContact();
+      await navigate(() => send('Page.reload'));
+      await expectContact();
+    });
+  }
+
   await t.test('高さが限られた横向き画面でもメニューの末尾まで操作できる', async t => {
     t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
     await send('Emulation.setDeviceMetricsOverride', { width: 568, height: 260, deviceScaleFactor: 1, mobile: true });
