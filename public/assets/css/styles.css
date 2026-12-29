@@ -1151,8 +1151,12 @@ html:has(.gallery-dialog[open]) {
     height: 200%;
 }
 
-.gallery-dialog:not(:has(.gallery-window img.loaded)) .gallery-scale {
+.gallery-scale {
     visibility: hidden;
+}
+
+.gallery-dialog:has(.gallery-window img.loaded) .gallery-scale {
+    visibility: visible;
 }
 
 .gallery-toolbar,

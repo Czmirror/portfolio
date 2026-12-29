@@ -712,7 +712,7 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
         return {
           controls: controls.map(button => button.ariaLabel),
           fits: dialog.scrollWidth <= dialog.clientWidth && dialog.scrollHeight <= dialog.clientHeight
-            && box.left >= side && box.right <= innerWidth - side && box.bottom <= innerHeight - bottom,
+            && box.left >= side && box.right <= innerWidth - side && box.top >= 0 && box.bottom <= innerHeight - bottom,
           readable: caption.clientHeight > 0 && caption.scrollWidth <= caption.clientWidth
             && end <= caption.getBoundingClientRect().bottom + 1,
           imageWidth: Math.min(box.width, box.height * image.naturalWidth / image.naturalHeight),
@@ -722,6 +722,28 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       assert.ok(layout.fits && layout.readable, JSON.stringify(layout));
       if (width === 844 && scale === 100) assert.ok(layout.imageWidth >= 640, '横向きで画像を大きく表示');
       await click('dialog[open] .gallery-scale');
+      const zoom = await evaluate(() => {
+        const area = document.querySelector('dialog[open] .gallery-window');
+        const rect = area.getBoundingClientRect();
+        const image = area.querySelector('img').getBoundingClientRect();
+        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, start: area.scrollLeft,
+          scaleX: image.width / area.clientWidth, scaleY: image.height / area.clientHeight };
+      });
+      assert.ok(Math.abs(zoom.scaleX - 2) < 0.02 && Math.abs(zoom.scaleY - 2) < 0.02, JSON.stringify(zoom));
+      if (width === 320) {
+        await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+        t.after(() => send('Emulation.setTouchEmulationEnabled', { enabled: false }));
+        const touch = (type, dx) => send('Input.dispatchTouchEvent', {
+          type, touchPoints: dx === undefined ? [] : [{ x: zoom.x - dx, y: zoom.y }],
+        });
+        await touch('touchStart', 0);
+        for (const dx of [20, 40, 60, 80]) await touch('touchMove', dx);
+        await touch('touchEnd');
+        await until('指で画像内を移動しても同じ場面を表示', (start, src) => {
+          const area = document.querySelector('dialog[open] .gallery-window');
+          return area.scrollLeft > start && area.querySelector('img')?.getAttribute('src') === src;
+        }, zoom.start, stills[0].src);
+      }
       await click('dialog[open] [aria-label="前の画像"]');
       await until('最後の場面を全体表示し、説明は先頭に戻す', src => {
         const dialog = document.querySelector('dialog[open]');
