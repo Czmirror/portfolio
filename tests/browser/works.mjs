@@ -827,6 +827,109 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     assert.ok(await evaluate(() => document.documentElement.scrollWidth <= innerWidth), '320px で横にはみ出しています');
   });
 
+  await t.test('1920px でヘッダーの両端が本文の幅にそろう', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 900, deviceScaleFactor: 1, mobile: false });
+    await navigate(() => send('Page.navigate', { url: url + '?wide-header' }));
+    await until('ロゴと本文の表示', () => document.querySelector('.navbar-brand img')?.naturalWidth > 0
+      && !!document.querySelector('.whats-new-section .title'));
+    assert.ok(await evaluate(() => {
+      const area = selector => document.querySelector(selector).getBoundingClientRect();
+      const content = area('.whats-new-section .title');
+      return Math.abs(area('.navbar-brand img').left - content.left) <= 1
+        && Math.abs(area('#navbarMenu a[href="#contact"]').right - content.right) <= 1;
+    }), 'ロゴの左端とお問い合わせの右端が更新履歴の幅にそろう');
+  });
+
+  await t.test('画面上部に切り欠きがあっても作品の先頭が隠れない', async t => {
+    t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47 } });
+    t.after(() => send('Emulation.setSafeAreaInsetsOverride', { insets: {} }));
+    await navigate(() => send('Page.navigate', { url: url + '?inset#game-2' }));
+    await expectSection('#game-2', '#game-2 .card-title', '#game-2 .game-overview');
+    assert.ok(await evaluate(() => {
+      const header = document.querySelector('.navbar').getBoundingClientRect();
+      return document.querySelector('.navbar-brand').getBoundingClientRect().top >= 47
+        && document.querySelector('#game-2').getBoundingClientRect().top >= header.bottom;
+    }), 'ロゴは切り欠きの下、作品はヘッダーの下に表示する');
+  });
+
+  for (const width of [320, 390, 1360]) {
+    await t.test(width + 'px で文字を 2 倍にしてもメニューの 5 項目を操作できる', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: width < 768 });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await navigate(() => send('Page.navigate', { url: url + '?menu-zoom=' + width }));
+      await until('作品の表示', () => !!document.querySelector('#game-2 .gallery-caption'));
+      await evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      await click('.navbar-burger');
+      const problems = await evaluate(() => {
+        // スマホの innerWidth は、作品名などがはみ出すと実際の表示幅より広くなる。
+        const root = document.documentElement;
+        const button = document.querySelector('.navbar-burger');
+        const links = [...document.querySelectorAll('#navbarMenu a')];
+        const logo = document.querySelector('.navbar-brand img').getBoundingClientRect();
+        const buttonRect = button.getBoundingClientRect();
+        const failures = [];
+        if (root.scrollWidth > root.clientWidth) {
+          // 原因を区別できるよう、はみ出した末端の要素と寸法だけを記録する。
+          const overflow = [...document.querySelectorAll('body *')].filter(el =>
+            el.clientWidth && el.scrollWidth > el.clientWidth && el.getBoundingClientRect().left + el.scrollWidth > root.clientWidth);
+          const sources = overflow.filter(el => !overflow.some(child => child !== el && el.contains(child)));
+          failures.push(['ページの横幅', root.scrollWidth, root.clientWidth,
+            sources.slice(0, 5).map(el => [el.tagName, el.classList[0], el.scrollWidth])]);
+        }
+        if (logo.right > buttonRect.left) failures.push(['ロゴの重なり', logo.right, buttonRect.left]);
+        if (button.ariaExpanded !== 'true' || links.length !== 5) failures.push(['展開状態', button.ariaExpanded, links.length]);
+        for (const [index, item] of [button, ...links].entries()) {
+          const box = item.getBoundingClientRect();
+          if (box.left < 0 || box.right > root.clientWidth || box.width < 44 || box.height < 44
+            || item.scrollWidth > item.clientWidth + 1
+            || !item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) {
+            failures.push(['操作領域', index, box.left, box.right, box.height, item.scrollWidth, item.clientWidth]);
+          }
+        }
+        return failures;
+      });
+      assert.deepEqual(problems, [], 'メニューとページの表示範囲');
+      await click('.navbar-burger');
+      assert.ok(await evaluate(() => !document.querySelector('#navbarMenu').checkVisibility()), '閉じるボタンで本文に戻る');
+    });
+  }
+
+  for (const motion of ['no-preference', 'reduce']) {
+    await t.test('390px のメニューからお問い合わせに移動し、戻る・進む・再読み込みで位置を保つ（' + motion + '）', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] });
+      await navigate(() => send('Page.navigate', { url: url + '?menu=' + motion }));
+      assert.deepEqual(await evaluate(() => [innerWidth, matchMedia('(prefers-reduced-motion: reduce)').matches]),
+        [390, motion === 'reduce'], '画面幅と動きを減らす設定');
+      await until('制作実績の準備', () => !!document.querySelector('#game-2'));
+
+      const expectPortfolio = () => expectSection('#portfolio', '.work-section-heading h2', '.work-section-heading p:last-child');
+      const expectContact = () => expectSection('#contact', '#contact h2', '#contact .contact-guide');
+      for (const [id, check] of [['portfolio', expectPortfolio], ['contact', expectContact]]) {
+        await click('.navbar-burger');
+        await click('#navbarMenu a[href="#' + id + '"]');
+        await until('メニューが閉じて ' + id + ' にフォーカスが移ること', id => document.activeElement.id === id
+          && document.querySelector('.navbar-burger').ariaExpanded === 'false'
+          && !document.querySelector('#navbarMenu').checkVisibility(), id);
+        await check();
+      }
+
+      // 同じページ内の履歴移動では load が発生せず、URL の変更後もスクロールが続く。
+      await evaluate(() => history.back());
+      await expectPortfolio();
+      await evaluate(() => history.forward());
+      await expectContact();
+      await navigate(() => send('Page.reload'));
+      await expectContact();
+    });
+  }
+
   await t.test('高さが限られた横向き画面でもメニューの末尾まで操作できる', async t => {
     t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
     await send('Emulation.setDeviceMetricsOverride', { width: 568, height: 260, deviceScaleFactor: 1, mobile: true });

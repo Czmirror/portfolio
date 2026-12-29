@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>メニューの配置</title>
+<style>
+  body { max-width: 54rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.6 system-ui, sans-serif; }
+  h1 { font-size: 1.25rem; }
+  section, header, div { display: flex; gap: 1rem; justify-content: space-between; align-items: center; }
+  article, header { border: 1px solid; padding: 1rem; }
+  article { flex: 0 1 18rem; }
+  section { gap: 3rem; margin: 1.5rem 0; }
+  p { border-top: 1px solid; margin: 0; padding: .5rem 0; }
+  span { border: 1px solid; padding: .25rem; }
+  aside { flex: 1; }
+  footer { padding-top: .75rem; border-top: 1px dashed; }
+  @media (max-width: 48rem) { section, header { flex-wrap: wrap; gap: 1rem; } aside { flex: auto; } }
+</style>
+<h1>メニューの配置（案）</h1>
+<header>① ロゴ　　ホーム　　自己紹介　　相談できること　　制作実績　　③ お問い合わせ</header>
+<section>
+  <article>
+    <div>① ロゴ <span>閉じる</span></div>
+    <p>②　□　ホーム</p><p>　　□　自己紹介</p>
+    <p>　　□　相談できること</p><p>　　□　制作実績</p>
+    <div>③ <span>□　お問い合わせ</span></div>
+  </article>
+  <aside>
+    ① ロゴで先頭に戻る。幅が足りないときは右端のボタンで開閉する。<br><br>
+    ② 各行を押すと、同じページ内の見出しに移動する。<br>
+    文字を拡大しても、横向きでもスクロールして末尾まで選べる。<br><br>
+    ③ お問い合わせを選ぶと、メニューを閉じて案内へ移動する。
+  </aside>
+</section>
+<footer>上は横幅に余裕があるとき、左は狭い画面と文字拡大時。行の高さは仮に 52px。項目の順番と移動先は共通。</footer>
+</html>
