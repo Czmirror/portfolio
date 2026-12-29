@@ -280,6 +280,7 @@
     position: absolute;
     right: var(--page-gutter);
     max-width: calc(100% - 2 * var(--page-gutter));
+    overflow-wrap: anywhere;
     bottom: 2rem;
     display: flex;
     align-items: center;
@@ -530,6 +531,8 @@ button:focus-visible,
 
 /* 更新履歴は日付とタイトルを表示し、本文は開いた行の下に置く。 */
 .whats-new-section {
+    container-type: inline-size;
+    overflow-wrap: anywhere;
     padding: clamp(2rem, 4vw, 3.5rem) var(--page-gutter);
     background-color: var(--color-page);
     border-bottom: 1px solid var(--color-border);
@@ -637,6 +640,33 @@ button:focus-visible,
     }
 }
 
+/* 見出しと日付が横幅を超えるときは、日付の横に開閉の矢印を置きます。 */
+@container (max-width: 16rem) {
+    .whats-new-section .title {
+        font-size: clamp(1.5rem, 24cqi, 2rem);
+    }
+
+    .whats-new-entry > summary {
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 0.25rem;
+        padding-inline: 0;
+    }
+
+    .whats-new-entry > summary::after {
+        grid-row: 1;
+        margin-right: 0.25rem;
+    }
+
+    .whats-new-entry > summary span {
+        grid-column: 1 / -1;
+    }
+
+    .whats-new-entry p {
+        padding-right: 0;
+        margin-left: 0;
+    }
+}
+
 /* 余白リセット */
 .mt0 {
     margin-top: 0;
@@ -692,6 +722,7 @@ body {
 
 /* 作品説明には小さな注釈用の文字サイズを使わず、画像の横でも読める大きさを保ちます。 */
 .game-overview > :is(p, ul) {
+    overflow-wrap: anywhere;
     font-size: 1rem;
     line-height: 1.8;
 }

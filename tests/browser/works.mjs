@@ -849,9 +849,11 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     t.after(() => send('Emulation.setSafeAreaInsetsOverride', { insets: {} }));
     await navigate(() => send('Page.navigate', { url: url + '?inset#game-2' }));
     await expectSection('#game-2', '#game-2 .card-title', '#game-2 .game-overview');
-    assert.ok(await evaluate(() => document.querySelector('.navbar-brand').getBoundingClientRect().top >= 47
-      && document.querySelector('#game-2').getBoundingClientRect().top >= document.querySelector('.navbar').getBoundingClientRect().bottom),
-    'ロゴは切り欠きの下、作品はヘッダーの下に表示する');
+    assert.ok(await evaluate(() => {
+      const header = document.querySelector('.navbar').getBoundingClientRect();
+      return document.querySelector('.navbar-brand').getBoundingClientRect().top >= 47
+        && document.querySelector('#game-2').getBoundingClientRect().top >= header.bottom;
+    }), 'ロゴは切り欠きの下、作品はヘッダーの下に表示する');
   });
 
   for (const width of [320, 390, 1360]) {
