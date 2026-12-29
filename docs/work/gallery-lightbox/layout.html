@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>ギャラリーの拡大画面</title>
+<style>
+  body { margin:24px; font:16px/1.6 sans-serif }
+  h1 { font-size:22px }
+  main, header, section, p { display:flex; gap:12px; align-items:center }
+  header, section, p { justify-content:space-between; margin:0 }
+  main { gap:32px }
+  section { width:580px }
+  article, section, aside, div, b { border:1px solid; padding:10px }
+  aside { width:276px }
+  article { width:164px; border:0; padding:0 }
+  div { display:grid; place-content:center; height:154px; margin:10px 0; text-align:center }
+  section div { flex:auto; height:236px; margin:0 }
+  article div { height:120px }
+  b { min-width:24px; text-align:center }
+  p { text-align:center }
+  footer { border-top:1px solid; padding-top:12px; font-size:14px }
+</style>
+<h1>ゲーム画面を拡大する　｜　配置案（仮）</h1>
+<main>
+  <section>
+    <div>① ゲーム画面全体<br>拡大中は見たい位置へ移動</div>
+    <article>
+      <header><b>② ＋</b><b>④ ×</b></header>
+      <div>③　12 / 24<br>大型艦を避けて<br>市街地を飛ぶ場面</div>
+      <p><b>←</b><b>→</b></p>
+    </article>
+  </section>
+  <aside>
+    <header>作品名 <b>② ＋</b><b>④ ×</b></header>
+    <div>① ゲーム画面全体</div>
+    <p><b>←</b>③　12 / 24<br>市街地を飛ぶ場面<b>→</b></p>
+  </aside>
+</main>
+<ol>
+  <li>画像を切らずに表示。高さが限られる横向きでは操作を右に置く。縦向きと通常の PC では上下に置く。</li>
+  <li>虫眼鏡で全体と 2 倍を切り替える。指やキーボードで細部を確認できる。</li>
+  <li>番号と説明を表示。矢印で静止画だけを巡り、次の場面は全体から表示する。</li>
+  <li>× または Esc で一覧の選択位置に戻る。操作領域は各 44px 以上を確保。</li>
+</ol>
+<footer>読み込み中は画像枠に待機表示。失敗時は案内を出し、前後に移動できる。静止画が 2 枚未満ならこの画面は開かない。</footer>
+</html>
