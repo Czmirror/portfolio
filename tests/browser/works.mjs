@@ -678,6 +678,124 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     });
   }
 
+  // click() は操作前にスクロールするため、ボタンを押す前の位置と重なりを直接確認する。
+  for (const [width, height, scale, side = 0, bottom = 0] of [
+    [320, 568, 200], [568, 260, 200], [844, 390, 100], [844, 390, 200, 47, 21],
+  ]) {
+    await t.test(`${width}×${height} 文字 ${scale}% で画像と説明を見ながら拡大、移動、終了できる`, async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+      await send('Emulation.setSafeAreaInsetsOverride', { insets: { left: side, right: side, bottom } });
+      t.after(() => send('Emulation.setSafeAreaInsetsOverride', { insets: {} }));
+      await navigate(() => send('Page.navigate', { url: url + `?lightbox=${width}-${scale}#game-2` }));
+      await until('ギャラリーの準備', () => !!document.querySelector('#game-2 .gallery-zoom'));
+      await evaluate(() => document.querySelector('#game-2 .main-media').scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await until('最初の画像', () => !!document.querySelector('#game-2 .main-media img.loaded'));
+      await evaluate(scale => { document.documentElement.style.fontSize = scale + '%'; }, scale);
+      await click('#game-2 .gallery-zoom');
+      await until('元画像の表示', () => !!document.querySelector('dialog[open] img.loaded'));
+      const layout = await evaluate((side, bottom) => {
+        const dialog = document.querySelector('dialog[open]');
+        const caption = dialog.querySelector('p');
+        const image = dialog.querySelector('img');
+        const box = image.getBoundingClientRect();
+        const buttons = [...dialog.querySelectorAll('button')];
+        const controls = buttons.filter(button => {
+          const r = button.getBoundingClientRect();
+          return r.width >= 44 && r.height >= 44 && r.left >= side && r.right <= innerWidth - side
+            && r.top >= 0 && r.bottom <= innerHeight - bottom
+            && (r.right <= box.left || r.left >= box.right || r.bottom <= box.top || r.top >= box.bottom)
+            && button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        });
+        caption.scrollTop = caption.scrollHeight;
+        const end = caption.lastElementChild.getBoundingClientRect().bottom;
+        return {
+          controls: controls.map(button => button.ariaLabel),
+          fits: dialog.scrollWidth <= dialog.clientWidth && dialog.scrollHeight <= dialog.clientHeight
+            && box.left >= side && box.right <= innerWidth - side && box.bottom <= innerHeight - bottom,
+          readable: caption.clientHeight > 0 && caption.scrollWidth <= caption.clientWidth
+            && end <= caption.getBoundingClientRect().bottom + 1,
+          imageWidth: Math.min(box.width, box.height * image.naturalWidth / image.naturalHeight),
+        };
+      }, side, bottom);
+      assert.deepEqual(layout.controls, ['画像を2倍に拡大', '閉じる', '前の画像', '次の画像']);
+      assert.ok(layout.fits && layout.readable, JSON.stringify(layout));
+      if (width === 844 && scale === 100) assert.ok(layout.imageWidth >= 640, '横向きで画像を大きく表示');
+      await click('dialog[open] .gallery-scale');
+      await click('dialog[open] [aria-label="前の画像"]');
+      await until('最後の場面を全体表示し、説明は先頭に戻す', src => {
+        const dialog = document.querySelector('dialog[open]');
+        return dialog.querySelector('img.loaded')?.getAttribute('src') === src && dialog.querySelector('p').scrollTop === 0
+          && dialog.querySelector('.gallery-scale').ariaLabel === '画像を2倍に拡大';
+      }, stills.at(-1).src);
+      await click('dialog[open] [aria-label="閉じる"]');
+      await until('一覧の操作位置', () => document.activeElement.matches('#game-2 .gallery-zoom'));
+    });
+  }
+
+  for (const { title, root, images } of galleries) {
+    await t.test(title + ' の画像をドラッグとキーで見渡し、端の場面を行き来できる', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width: 1360, height: 900, deviceScaleFactor: 1, mobile: false });
+      const pageUrl = url + '?pan=' + encodeURIComponent(title);
+      const requests = await trackRequests(t, pageUrl);
+      await navigate(() => send('Page.navigate', { url: pageUrl + root.split(' ')[0] }));
+      await until('画像の準備', root => !!document.querySelector(root + ' .main-media img.loaded'), root);
+      await click(root + ' .gallery-zoom');
+      const expectScene = async number => {
+        await until('元画像と番号、説明の一致', (item, number) => {
+          const dialog = document.querySelector('dialog[open]');
+          return dialog.querySelector('img.loaded')?.getAttribute('src') === item.src
+            && dialog.querySelector('.gallery-count b').textContent === String(number)
+            && dialog.querySelector('p').textContent.includes(item.alt)
+            && dialog.querySelector('.gallery-scale').ariaLabel === '画像を2倍に拡大';
+        }, images[number - 1], number);
+      };
+      await expectScene(1);
+      await click('dialog[open] .gallery-scale');
+      const position = () => evaluate(() => {
+        const area = document.querySelector('dialog[open] .gallery-window');
+        return [area.scrollLeft, area.scrollTop];
+      });
+      const [left, top] = await position();
+      const { x, y, centered } = await evaluate(() => {
+        const area = document.querySelector('dialog[open] .gallery-window');
+        const r = area.getBoundingClientRect();
+        const centered = Math.abs(area.scrollWidth - area.clientWidth - 2 * area.scrollLeft) <= 2
+          && Math.abs(area.scrollHeight - area.clientHeight - 2 * area.scrollTop) <= 2
+          && Math.abs(area.scrollWidth - 2 * area.clientWidth) <= 2 && Math.abs(area.scrollHeight - 2 * area.clientHeight) <= 2;
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2, centered };
+      });
+      assert.ok(centered && left > 0 && top > 0, '中央から見られる');
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x - 60, y: y + 40, button: 'left', buttons: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x - 60, y: y + 40, button: 'left' });
+      assert.deepEqual(await position(), [left + 60, top - 40]);
+      await press('ArrowLeft', 37);
+      await until('画像にフォーカス中は画像内を移動', before => {
+        const area = document.activeElement;
+        return area.matches('.gallery-window') && area.scrollLeft < before;
+      }, left + 60);
+      await click('dialog[open] .gallery-scale');
+      assert.deepEqual(await position(), [0, 0]);
+      await expectScene(1);
+      assert.equal(requests.filter(path => path === new URL(images[0].src, url).pathname).length, 1);
+      await press('Enter', 13);
+      await press('ArrowLeft', 37);
+      await expectScene(images.length);
+      assert.ok(await evaluate(() => document.activeElement.ariaLabel === '前の画像'));
+      await press('ArrowRight', 39);
+      await expectScene(1);
+      assert.ok(!requests.some(path => path.endsWith('.mp4')));
+      await click('dialog[open] .gallery-scale');
+      await press('Escape', 27);
+      await until('拡大ボタンに復帰', root => document.activeElement.matches(root + ' .gallery-zoom'), root);
+      await click(root + ' .gallery-zoom');
+      await expectScene(1);
+      await press('Escape', 27);
+    });
+  }
+
   await t.test('RAYSER の拡大だけ失敗しても、すぐ開き直すと元画像を再取得できる', async t => {
     t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -691,6 +809,8 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     await click('#rayser .gallery-zoom');
     await until('拡大画面だけにエラーを表示', () => !!document.querySelector('#rayser dialog[open] [role="status"]')
       && !!document.querySelector('#rayser .main-media img.loaded'));
+    assert.ok(await evaluate(() => !document.querySelector('#rayser dialog[open] .gallery-scale').checkVisibility({ visibilityProperty: true })),
+      '読み込めない元画像は 2 倍にできない');
     await send('Network.setBlockedURLs', { urls: [] });
     // close イベントを待たず同じ場面を開き直す順序を再現する。
     await evaluate(() => {
