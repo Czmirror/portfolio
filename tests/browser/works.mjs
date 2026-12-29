@@ -423,9 +423,16 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       }, firstPreview.href);
       await click('#game-2 .gallery-zoom');
       await click('#game-2 button[aria-label="次の画像"]');
-      await until('拡大中の画像エラー', () =>
+      const expectImageError = () => until('拡大中の画像エラー', () =>
         !!document.querySelector('#game-2 dialog[open] [role="status"]')?.checkVisibility()
         && !!document.querySelector('#game-2 .main-media [role="status"]'));
+      await expectImageError();
+      await click('#game-2 button[aria-label="前の画像"]');
+      await until('エラーから前の場面に戻り再び拡大できる', src =>
+        document.querySelector('#game-2 dialog[open] img.loaded')?.getAttribute('src') === src
+        && document.querySelector('#game-2 .gallery-scale').checkVisibility({ visibilityProperty: true }), stills[0].src);
+      await click('#game-2 button[aria-label="次の画像"]');
+      await expectImageError();
       await click('#game-2 button[aria-label="閉じる"]');
       await until('選択中のサムネイルへの復帰', () =>
         document.activeElement.matches('#game-2 .thumbnails [aria-pressed="true"]'));
