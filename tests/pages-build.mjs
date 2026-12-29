@@ -76,14 +76,13 @@ test('RAYSER と TypeGunner のギャラリー画像に、元の PNG より軽�
   }
 });
 
-test('RAYSER の各メイン画像に、元の PNG より軽い 2 サイズの WebP 候補がある', () => {
-  const game = games.find(item => item.title === 'RAYSER');
-  const directory = './assets/image/portfolio/rayser/';
-  for (const number of [1, 2, 5, 7]) {
+function checkGalleryPreviews(title, directory, scenes) {
+  const game = games.find(item => item.title === title);
+  for (const [number, files] of scenes) {
     const src = `${directory}screenshot${number}.png`;
     const image = game?.screenshots?.find(item => item.type === 'image' && item.src === src);
     const candidates = image?.previewSrcSet?.trim().split(/\s*,\s*/);
-    const expected = [864, 1440].map(width => `${directory}preview-${number}-${width}.webp ${width}w`);
+    const expected = files.map(file => directory + file);
     assert.deepEqual(candidates, expected, src);
     const pngBytes = statSync(checkFile(src)).size;
     for (const candidate of candidates) {
@@ -91,6 +90,21 @@ test('RAYSER の各メイン画像に、元の PNG より軽い 2 サイズの W
       assert.ok(statSync(checkFile(url)).size < pngBytes, url + ' が ' + src + ' 以上の容量です');
     }
   }
+}
+
+test('RAYSER の各メイン画像に、元の PNG より軽い 2 サイズの WebP 候補がある', () => {
+  checkGalleryPreviews('RAYSER', './assets/image/portfolio/rayser/', [1, 2, 5, 7].map(number => [
+    number, [864, 1440].map(width => `preview-${number}-${width}.webp ${width}w`),
+  ]));
+});
+
+test('TypeGunner の全場面に、元の PNG より軽い WebP があり、練習と市街戦は作品紹介と共用する', () => {
+  checkGalleryPreviews('TypeGunner', './assets/image/portfolio/typegunner/', [
+    [1, ['practice.webp 1280w']],
+    [2, ['intro-768.webp 768w', 'intro-1281.webp 1281w']],
+    [3, ['street-768.webp 768w', 'street-1281.webp 1281w']],
+    [4, ['boss-768.webp 768w', 'boss-1280.webp 1280w']],
+  ]);
 });
 
 test('TypeGunner の各 picture が元の PNG と、それより軽い WebP 候補を参照する', () => {

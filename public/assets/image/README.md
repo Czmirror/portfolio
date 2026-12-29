@@ -24,7 +24,7 @@ cwebp -metadata all -z 9 portfolio/typegunner/screenshot1.png -o portfolio/typeg
 
 ### トップページのギャラリー
 
-2026-12-28 に同じ条件で、掲載中のスクリーンショットから幅 320px のサムネイルを作った。作品ごとの `portfolio/` 配下のフォルダで、`screenshotN.png` に対して `thumb-N.webp` を使う。拡大と TypeGunner のメイン表示には元の PNG を使う。
+2026-12-28 に同じ条件で、掲載中のスクリーンショットから幅 320px のサムネイルを作った。作品ごとの `portfolio/` 配下のフォルダで、`screenshotN.png` に対して `thumb-N.webp` を使う。拡大時には元の PNG を使う。
 
 | フォルダと番号 | 元画像の参照コミット | 元の寸法 | サムネイルの寸法 | サムネイルの合計バイト数 |
 | --- | --- | --- | --- | --- |
@@ -51,6 +51,25 @@ for number in 1 2 5 7; do
   for width in 864 1440; do
     cwebp -quiet -metadata all -m 6 -sharp_yuv -q 90 -resize "$width" 0 "screenshot$number.png" -o "preview-$number-$width.webp"
   done
+done
+```
+
+### TypeGunner のメイン画像
+
+練習画面（1 枚目）は上記の可逆圧縮の `practice.webp`、市街戦（3 枚目）は同じく `street-768.webp` と `street-1281.webp` を作品紹介ページと共用する。2026-12-28 に残る 2 場面を同じ条件で書き出した。
+
+| 元の PNG（7384a16） | 幅 768px の画像 | 原寸の画像 |
+| --- | --- | --- |
+| screenshot2.png（1281 × 718） | intro-768.webp（55,844 バイト） | intro-1281.webp（148,374 バイト） |
+| screenshot4.png（1280 × 720） | boss-768.webp（81,344 バイト） | boss-1280.webp（182,222 バイト） |
+
+`portfolio/typegunner/` で cwebp 1.2.2 を使い、XMP を引き継ぐ。
+
+```sh
+for number in 2 4; do
+    if [ "$number" = 2 ]; then name=intro; width=1281; else name=boss; width=1280; fi
+    cwebp -quiet -metadata all -m 6 -sharp_yuv -q 90 -resize 768 0 "screenshot$number.png" -o "$name-768.webp"
+    cwebp -quiet -metadata all -m 6 -sharp_yuv -q 90 "screenshot$number.png" -o "$name-$width.webp"
 done
 ```
 

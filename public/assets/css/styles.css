@@ -2617,7 +2617,47 @@ html:has(.gallery-dialog[open]) {
     font-weight: 700;
 }
 
+.featured-game .game-overview .game-actions {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 100%;
+    width: fit-content;
+}
+
+.game-actions .work-primary-link {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.featured-game .game-detail-link {
+    width: 100%;
+    justify-content: center;
+    gap: 0.625rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--color-border-highlight);
+    border-radius: var(--control-radius);
+    background: var(--color-accent-soft);
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+}
+
+.game-detail-link svg {
+    flex: none;
+}
+
+@media (max-width: 1023px) {
+    .featured-game .game-overview .game-actions {
+        width: 100%;
+    }
+}
+
 @media (hover: hover) and (pointer: fine) {
+    .featured-game .game-detail-link:hover {
+        background: var(--color-glow-cyan);
+        border-color: var(--color-accent);
+    }
+
     .featured-game .store-link:hover,
     .featured-game .game-platform a:hover {
         color: var(--color-text);

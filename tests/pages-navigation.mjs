@@ -95,7 +95,7 @@ test('制作実績の案内から Web 作品とゲームを選べる', () => {
 test('TypeGunner の作品欄と詳細ページを往復できる', () => {
   const card = sections.match(/<section\b[^>]*\sid=["']game-2["'][^>]*>[\s\S]*?<\/section>/i);
   assert.ok(card, 'TypeGunner の作品欄がありません');
-  requireLinks(card[0], home, { 'TypeGunnerの作品紹介ページ': detail.href });
+  requireLinks(card[0], home, { 'TypeGunnerの遊び方と制作の背景': detail.href });
   requireLinks(typegunner, detail, { 'ゲーム制作実績に戻る': home.href + '#game-2' });
 });
 
