@@ -544,6 +544,54 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     });
   }
 
+  // 本文幅 64rem の前後は、スクロールバーの幅に左右されない画面幅を選ぶ。
+  for (const [width, sideBySide] of [[1360, true], [1200, true], [1152, false], [390, false], [320, false]]) {
+    await t.test(width + 'px で外部フォームを読み込めなくても別の連絡先を選べる', async t => {
+      t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
+      await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: width < 768 });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await navigate(() => send('Page.navigate', { url: url + '?contact=' + width }));
+      await until('相談案内の準備', () => !!document.querySelector('#consultation'));
+      await click('#home a[href="#contact"]');
+      await expectSection('#contact', '#contact h2', '#contact .contact-links');
+      assert.ok(await evaluate(sideBySide => {
+        const guide = document.querySelector('.contact-guide').getBoundingClientRect();
+        const form = document.querySelector('#contact iframe').getBoundingClientRect();
+        return form.width >= Math.min(document.documentElement.clientWidth, 320) && form.height > 0 && (sideBySide
+          ? form.left >= guide.right && form.top < guide.bottom
+          : form.top >= guide.bottom);
+      }, sideBySide), 'フォームの幅を確保し、案内の' + (sideBySide ? '横' : '下') + 'に表示する');
+
+      // テスト用の配信設定では iframe を遮断している。外部サイトを開かず操作位置を調べる。
+      for (const name of ['X', 'Wantedly']) {
+        await press('Tab', 9);
+        assert.ok(await evaluate(name => {
+          const link = document.activeElement;
+          const rect = link.getBoundingClientRect();
+          const ring = getComputedStyle(link);
+          return link.matches('#contact a:focus-visible') && link.innerText.includes(name)
+            && link.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+            && ring.outlineStyle !== 'none' && parseFloat(ring.outlineWidth) >= 2
+            && rect.width >= 44 && rect.height >= 48
+            && rect.top >= document.querySelector('.navbar').getBoundingClientRect().bottom && rect.bottom <= innerHeight
+            && link.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+        }, name), name + ' の操作位置と押しやすさ');
+      }
+
+      assert.ok(await evaluate(() => {
+        const root = document.documentElement;
+        const original = root.style.fontSize;
+        root.style.fontSize = '200%';
+        try {
+          const items = document.querySelectorAll('#contact, #contact .contact-layout, #contact .contact-guide, #contact h2, #contact a');
+          return [...items].every(item => item.scrollWidth <= item.clientWidth + 1);
+        } finally {
+          root.style.fontSize = original;
+        }
+      }), '文字を 2 倍にしても案内とリンクが枠に収まる');
+    });
+  }
+
   await t.test('320px で TypeGunner のプレイ先から遊び方へキーボードで移動できる', async t => {
     t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
     await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 720, deviceScaleFactor: 1, mobile: true });

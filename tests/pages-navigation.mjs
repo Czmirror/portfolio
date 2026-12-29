@@ -43,7 +43,7 @@ function links(html, base) {
   for (const [, tag, content] of html.matchAll(/(<a\s[^>]*>)([\s\S]*?)<\/a>/gi)) {
     const href = attribute(tag, 'href');
     if (href === undefined) continue;
-    result.push({ label: content.replace(/<[^>]+>/g, '').trim(), url: new URL(href, base) });
+    result.push({ tag, label: content.replace(/<[^>]+>/g, '').trim(), url: new URL(href, base) });
   }
   return result;
 }
@@ -84,6 +84,30 @@ test('スマホのメニューボタンが主要な5項目のある表示領域�
     '制作実績': '#portfolio',
     'お問い合わせ': '#contact',
   });
+});
+
+test('お問い合わせ欄に公開用の Google フォームと別の連絡先がある', () => {
+  const contact = top.match(/<section\b[^>]*\sid=["']contact["'][^>]*>[\s\S]*?<\/section>/i);
+  assert.ok(contact, 'お問い合わせ欄がありません');
+  const frames = contact[0].match(/<iframe\b[^>]*>/gi) ?? [];
+  assert.equal(frames.length, 1, 'お問い合わせフォームの数');
+  assert.equal(attribute(frames[0], 'src'),
+    'https://docs.google.com/forms/d/e/1FAIpQLSftdSsrkjqLkJ-itM8G9kUd8GJ26-VxOkv1nnKDEnqqBU7T-A/viewform?embedded=true',
+    'お問い合わせフォームの埋め込み先');
+  assert.match(attribute(frames[0], 'title') ?? '', /お問い合わせ/, 'フォームの読み上げ名');
+
+  // フォームの読み込みが失敗しても使えるよう、iframe の外にあるリンクを調べる。
+  const alternatives = links(contact[0].replace(/<iframe\b[\s\S]*?<\/iframe>/gi, ''), home);
+  for (const [name, href] of [
+    ['X', 'https://x.com/Cz_mirror'],
+    ['Wantedly', 'https://www.wantedly.com/id/Cz_mirror'],
+  ]) {
+    const link = alternatives.find(({ url }) => url.href === href);
+    assert.ok(link?.label.includes(name), name + ' の連絡先と表示名');
+    assert.equal(attribute(link.tag, 'target'), '_blank', name + ' の開き方');
+    const rel = (attribute(link.tag, 'rel') ?? '').split(/\s+/);
+    assert.ok(rel.includes('noopener') && rel.includes('noreferrer'), name + ' の外部リンク保護');
+  }
 });
 
 test('制作実績の案内から Web 作品とゲームを選べる', () => {
