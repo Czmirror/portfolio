@@ -2381,6 +2381,7 @@ html:has(.gallery-dialog[open]) {
 .consultation-steps > li > span {
     display: grid;
     place-items: center;
+    width: var(--step-size);
     height: var(--step-size);
     border-radius: 50%;
     border: 1px solid var(--color-border-highlight);
@@ -2556,6 +2557,14 @@ html:has(.gallery-dialog[open]) {
 }
 
 @container (max-width: 16.5rem) {
+    .consultation-columns h3 {
+        font-size: var(--guide-title);
+    }
+
+    .consultation-contact {
+        padding-inline: 0.25rem;
+    }
+
     .pricing-examples dd,
     .pricing-amount {
         flex-basis: 100%;
@@ -2565,7 +2574,10 @@ html:has(.gallery-dialog[open]) {
         padding-inline-start: 0;
     }
 
-    .example-art {
+    .example-art,
+    .consultation-contact svg,
+    .consultation-columns h3::after,
+    #support-flow::before {
         display: none;
     }
 

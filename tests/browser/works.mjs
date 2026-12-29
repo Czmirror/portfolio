@@ -527,11 +527,13 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
           const entries = document.querySelectorAll(
             '.consultation-steps li, .pricing-layout, .pricing-layout dt, .pricing-layout dd, #price-guide .consultation-footer'
           );
-          return [...entries].every(entry => entry.scrollWidth <= entry.clientWidth + 1);
+          const numbers = document.querySelectorAll('.consultation-steps li > span');
+          return [...entries].every(entry => entry.scrollWidth <= entry.clientWidth + 1)
+            && numbers.length > 0 && [...numbers].every(number => number.offsetWidth === number.offsetHeight);
         } finally {
           root.style.fontSize = original;
         }
-      }), '文字を 2 倍にしても手順、料金、問い合わせが各欄に収まる');
+      }), '文字を 2 倍にしても手順の番号は円形で、手順、料金、問い合わせが各欄に収まる');
       await press('Enter', 13);
       await until('料金詳細を閉じる', () => !document.querySelector('.pricing-details').open);
       await press('Tab', 9);
