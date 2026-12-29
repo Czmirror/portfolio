@@ -625,9 +625,10 @@ button:focus-visible,
     margin-top: 0.5rem;
 }
 
-@media (max-width: 600px) {
+/* 文字を拡大した場合も、日付の横に記事名が数文字しか入らなくなる前に 2 行に分けます。 */
+@container (max-width: 33rem) {
     .whats-new-entry > summary {
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
     }
 
     .whats-new-entry > summary::after {
@@ -647,13 +648,12 @@ button:focus-visible,
     }
 
     .whats-new-entry > summary {
-        grid-template-columns: minmax(0, 1fr) auto;
         column-gap: 0.25rem;
         padding-inline: 0;
     }
 
     .whats-new-entry > summary::after {
-        grid-row: 1;
+        grid-area: 1 / 2;
         margin-right: 0.25rem;
     }
 
