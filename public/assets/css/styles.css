@@ -1633,11 +1633,18 @@ html:has(.gallery-dialog[open]) {
     flex: none;
 }
 
-.contact-links a:is(:hover, :focus-visible, :active) {
+.contact-links a:is(:focus-visible, :active) {
     color: var(--color-text);
     background: var(--color-accent-soft);
-    border-color: var(--color-border-highlight);
     text-decoration: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .contact-links a:hover {
+        color: var(--color-text);
+        background: var(--color-accent-soft);
+        text-decoration: underline;
+    }
 }
 
 .contact-form-frame {
@@ -1760,6 +1767,26 @@ html:has(.gallery-dialog[open]) {
 
     #contact iframe {
         min-height: 1080px;
+    }
+}
+
+/* Google フォーム下部の操作名が 1 文字だけ折り返されないよう、狭い画面では幅を優先します。 */
+@media (max-width: 359px) {
+    #contact {
+        padding-inline: 0;
+    }
+
+    .contact-guide {
+        margin-inline: min(8vw, var(--page-gutter));
+    }
+
+    .contact-form-frame {
+        padding: 0;
+        border: 0;
+    }
+
+    #contact iframe {
+        border-radius: 0;
     }
 }
 

@@ -544,7 +544,8 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
     });
   }
 
-  for (const width of [1360, 390, 320]) {
+  // 本文幅 64rem の前後は、スクロールバーの幅に左右されない画面幅を選ぶ。
+  for (const [width, sideBySide] of [[1360, true], [1200, true], [1152, false], [390, false], [320, false]]) {
     await t.test(width + 'px で外部フォームを読み込めなくても別の連絡先を選べる', async t => {
       t.after(() => assert.deepEqual(pageErrors.splice(0), [], 'ページの実行エラー'));
       await send('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: width < 768 });
@@ -553,13 +554,13 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       await until('相談案内の準備', () => !!document.querySelector('#consultation'));
       await click('#home a[href="#contact"]');
       await expectSection('#contact', '#contact h2', '#contact .contact-links');
-      assert.ok(await evaluate(() => {
+      assert.ok(await evaluate(sideBySide => {
         const guide = document.querySelector('.contact-guide').getBoundingClientRect();
         const form = document.querySelector('#contact iframe').getBoundingClientRect();
-        return form.width > 0 && form.height > 0 && (innerWidth >= 1360
+        return form.width >= Math.min(document.documentElement.clientWidth, 320) && form.height > 0 && (sideBySide
           ? form.left >= guide.right && form.top < guide.bottom
           : form.top >= guide.bottom);
-      }), 'フォームの表示領域が PC では案内の横、スマホでは案内の下にある');
+      }, sideBySide), 'フォームの幅を確保し、案内の' + (sideBySide ? '横' : '下') + 'に表示する');
 
       // テスト用の配信設定では iframe を遮断している。外部サイトを開かず操作位置を調べる。
       for (const name of ['X', 'Wantedly']) {
