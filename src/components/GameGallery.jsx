@@ -1,5 +1,5 @@
 // GameSectionの作品ごとにメディアを選択します。動画の読み込みは選択後に限定します。
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { LazyImage, LazyVideo } from '../hooks/useLazyLoad.jsx';
 import { getGallery } from '../gameGallery.mjs';
 
@@ -31,15 +31,54 @@ function GalleryThumbnail({ item, title, number, selected, select }) {
   );
 }
 
+// 拡大時は画像の中央から開始します。指とキーには標準のスクロールを使い、マウスだけドラッグを補います。
+function GalleryWindow({ magnified, src, description }) {
+  const viewport = useRef(null);
+  const drag = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!magnified) return;
+    const area = viewport.current;
+    area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2;
+    area.scrollTop = (area.scrollHeight - area.clientHeight) / 2;
+  }, [magnified]);
+
+  function startDrag(event) {
+    if (!magnified || event.pointerType !== 'mouse' || event.button !== 0) return;
+    const area = event.currentTarget;
+    drag.current = { x: area.scrollLeft + event.clientX, y: area.scrollTop + event.clientY };
+    area.setPointerCapture(event.pointerId);
+  }
+
+  function pan(event) {
+    const area = event.currentTarget;
+    if (event.pointerType !== 'mouse' || !area.hasPointerCapture(event.pointerId)) return;
+    area.scrollLeft = drag.current.x - event.clientX;
+    area.scrollTop = drag.current.y - event.clientY;
+  }
+
+  return (
+    <div className={magnified ? 'gallery-window is-magnified' : 'gallery-window'} ref={viewport}
+      onPointerDown={startDrag} onPointerMove={pan} tabIndex={magnified ? 0 : undefined}
+      role={magnified ? 'region' : undefined} aria-label={magnified ? '拡大画像内を矢印キーでスクロール' : undefined}>
+      <LazyImage src={src} alt={description} draggable={false} />
+    </div>
+  );
+}
+
 // 掲載データの相対パスをそのまま使い、複数の静止画がある場合だけ拡大操作を提供します。
 export default function GameGallery({ title, imageSrc, screenshots }) {
   const [selectedSrc, select] = useState(null);
   const [zoomKey, setZoomKey] = useState(0);
+  const [magnified, setMagnified] = useState(false);
   const dialog = useRef(null);
+  const closeButton = useRef(null);
+  const captionArea = useRef(null);
   const { items, images, current, number, count, previous, next } = getGallery(screenshots, imageSrc, selectedSrc);
   const canZoom = next && typeof HTMLDialogElement !== 'undefined'
     && typeof HTMLDialogElement.prototype.showModal === 'function';
   const description = current.alt || `${title}のゲーム画面`;
+  const scaleLabel = magnified ? '画像全体を表示' : '画像を2倍に拡大';
   const caption = current.type === 'video' ? 'ゲームプレイ動画' : (
     <>
       <span className="gallery-count"><b>{number}</b> / {count}</span>{' '}
@@ -50,16 +89,33 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
   function openImage(event) {
     // ポインターで押してもボタンにフォーカスしないブラウザで、閉じた後の戻り先を確保します。
     event.currentTarget.focus({ preventScroll: true });
+    setMagnified(false);
     dialog.current.showModal();
+    closeButton.current.focus({ preventScroll: true });
+    captionArea.current.scrollTop = 0;
     // 直前の close 通知より先に同じ画像を開き直しても、前の読込エラーを引き継ぎません。
     setZoomKey(key => key + 1);
   }
 
+  function moveTo(item) {
+    setMagnified(false);
+    captionArea.current.scrollTop = 0;
+    select(item.src);
+  }
+
   function navigate(event) {
+    // 画像内にフォーカスがある間だけ、左右キーも拡大部分のスクロールに使います。
+    if (magnified && event.target.closest('.gallery-window')) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    select(event.key === 'ArrowLeft' ? previous.src : next.src);
+    const backward = event.key === 'ArrowLeft';
+    // 次の読み込み中は虫眼鏡が隠れるため、押した方向のボタンでキー操作を続けられるようにします。
+    if (event.target.matches('.gallery-scale')) {
+      const button = backward ? 'button:first-child' : 'button:last-child';
+      event.currentTarget.querySelector('.gallery-controls ' + button).focus({ preventScroll: true });
+    }
+    moveTo(backward ? previous : next);
   }
 
   // 拡大中に移動した先の画像が壊れている場合は、拡大ボタンの代わりに選択中のサムネイルに戻します。
@@ -109,22 +165,33 @@ export default function GameGallery({ title, imageSrc, screenshots }) {
         <dialog className="gallery-dialog" ref={dialog} aria-label={`${title}の拡大画像`} onKeyDown={navigate} onClose={restoreSelection}>
           <div className="gallery-toolbar">
             <strong>{title}</strong>
-            <button type="button" onClick={() => dialog.current.close()} aria-label="閉じる">
+            <button type="button" className="gallery-scale" onClick={() => setMagnified(!magnified)}
+              aria-label={scaleLabel} title={scaleLabel}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6M7 10h6" />
+                {!magnified && <path d="M10 7v6" />}
+              </svg>
+            </button>
+            <button type="button" ref={closeButton} onClick={() => dialog.current.close()} aria-label="閉じる">
               <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M4 4l12 12M16 4L4 16" />
               </svg>
             </button>
           </div>
-          {/* IntersectionObserver がない場合も、閉じている間に原寸画像を取得しません。 */}
-          {zoomKey > 0 && <LazyImage key={`${zoomKey}:${current.src}`} src={current.src} alt={description} />}
+          <div className="gallery-stage">
+            {/* 閉じている間は元画像を取得せず、倍率を変えるときは同じ画像を使います。 */}
+            {zoomKey > 0 && <GalleryWindow key={`${zoomKey}:${current.src}`} magnified={magnified}
+              src={current.src} description={description} />}
+          </div>
           <div className="gallery-controls">
-            <button type="button" onClick={() => select(previous.src)} aria-label="前の画像">
+            <button type="button" onClick={() => moveTo(previous)} aria-label="前の画像">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M13 3l-7 7 7 7" />
               </svg>
             </button>
-            <p aria-live="polite" aria-atomic="true">{caption}</p>
-            <button type="button" onClick={() => select(next.src)} aria-label="次の画像">
+            <p ref={captionArea} aria-live="polite" aria-atomic="true" tabIndex={0}>{caption}</p>
+            <button type="button" onClick={() => moveTo(next)} aria-label="次の画像">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M7 3l7 7-7 7" />
               </svg>
