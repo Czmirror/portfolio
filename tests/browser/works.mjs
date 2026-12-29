@@ -863,21 +863,35 @@ test('公開用のポートフォリオ', { timeout: 120000 }, async t => {
       await until('作品の表示', () => !!document.querySelector('#game-2 .gallery-caption'));
       await evaluate(() => { document.documentElement.style.fontSize = '200%'; });
       await click('.navbar-burger');
-      assert.ok(await evaluate(() => {
+      const problems = await evaluate(() => {
         // スマホの innerWidth は、作品名などがはみ出すと実際の表示幅より広くなる。
         const root = document.documentElement;
         const button = document.querySelector('.navbar-burger');
         const links = [...document.querySelectorAll('#navbarMenu a')];
         const logo = document.querySelector('.navbar-brand img').getBoundingClientRect();
         const buttonRect = button.getBoundingClientRect();
-        return root.scrollWidth <= root.clientWidth && logo.right <= buttonRect.left
-          && button.ariaExpanded === 'true' && links.length === 5 && [button, ...links].every(item => {
-            const box = item.getBoundingClientRect();
-            return box.left >= 0 && box.right <= root.clientWidth && box.width >= 44 && box.height >= 44
-              && item.scrollWidth <= item.clientWidth + 1
-              && item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-          });
-      }), 'ページの横幅、ロゴと開閉ボタンの位置、すべてのリンクの操作領域');
+        const failures = [];
+        if (root.scrollWidth > root.clientWidth) {
+          // 原因を区別できるよう、はみ出した末端の要素と寸法だけを記録する。
+          const overflow = [...document.querySelectorAll('body *')].filter(el =>
+            el.clientWidth && el.scrollWidth > el.clientWidth && el.getBoundingClientRect().left + el.scrollWidth > root.clientWidth);
+          const sources = overflow.filter(el => !overflow.some(child => child !== el && el.contains(child)));
+          failures.push(['ページの横幅', root.scrollWidth, root.clientWidth,
+            sources.slice(0, 5).map(el => [el.tagName, el.classList[0], el.scrollWidth])]);
+        }
+        if (logo.right > buttonRect.left) failures.push(['ロゴの重なり', logo.right, buttonRect.left]);
+        if (button.ariaExpanded !== 'true' || links.length !== 5) failures.push(['展開状態', button.ariaExpanded, links.length]);
+        for (const [index, item] of [button, ...links].entries()) {
+          const box = item.getBoundingClientRect();
+          if (box.left < 0 || box.right > root.clientWidth || box.width < 44 || box.height < 44
+            || item.scrollWidth > item.clientWidth + 1
+            || !item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) {
+            failures.push(['操作領域', index, box.left, box.right, box.height, item.scrollWidth, item.clientWidth]);
+          }
+        }
+        return failures;
+      });
+      assert.deepEqual(problems, [], 'メニューとページの表示範囲');
       await click('.navbar-burger');
       assert.ok(await evaluate(() => !document.querySelector('#navbarMenu').checkVisibility()), '閉じるボタンで本文に戻る');
     });
